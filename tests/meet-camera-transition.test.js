@@ -161,3 +161,21 @@ test('the camera runs with a full javelin approach and keeps the thrower in fram
     }
   }
 });
+
+test('a Crowd Roar opens wide on the home end, then pushes in on the thrower before the release', t => {
+  mockCanvas(t);
+  for (const [width, height] of [[640, 360], [480, 645]]) for (const event of ['shot', 'jav']) {
+    const { s, beat } = fixture(event, 20, { side: 'home', roar: true, activations: ['Crowd Roar'] }), offset = throwOffset(beat), plain = { ...beat, roar: false };
+    const camera = renderer(width, height), wide = camera.draw(s, 10000, { beat, elapsed: 100, pace: 1 });
+    const close = renderer(width, height).draw(s, 10000, { beat: plain, elapsed: 100, pace: 1 });
+    assert(wide[2] < close[2], `${event}: the crowd shot is wider`);
+    let pushed;
+    for (let ms = 100; ms <= offset + 1200; ms += 33) pushed = camera.draw(s, 10000 + ms, { beat, elapsed: ms, pace: 1 });
+    assert(pushed[2] > wide[2] * 1.15, `${event}: the camera pushes in`);
+    // Reduced motion and fast playback keep their one steady frame.
+    for (const extra of [{ pace: 1, reduced: true }, { pace: 2 }]) {
+      const calm = renderer(width, height).draw(s, 10000, { beat, elapsed: 100, ...extra });
+      assert.deepEqual(calm, renderer(width, height).draw(s, 10000, { beat: plain, elapsed: 100, ...extra }));
+    }
+  }
+});

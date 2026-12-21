@@ -9,9 +9,10 @@ import { STAT_NAMES, trackColorOf, styleOf, ITEMS, SKILLS, FACILITIES, STADIUM, 
 import * as P from "./ui/pages.js";
 import { createWorld } from "./render/world.js";
 import { createStadium } from "./render/stadium.js";
-import { beatDuration, SETUP_MS, CUTIN_MS, LANDING_HOLD_MS, celebrates, hasCutIn, throwOffset, throwTiming, advanceBeatClock } from "./render/meet-presentation.js";
+import { beatDuration, SETUP_MS, CUTIN_MS, LANDING_HOLD_MS, celebrates, hasCutIn, throwOffset, throwTiming, advanceBeatClock, clapsFor, clapTimes } from "./render/meet-presentation.js";
 import { playTraining } from "./render/training.js";
 import { portrait as paintPortrait } from "./render/portrait.js";
+import { paintMascot } from "./render/mascots.js";
 import { paintIcon } from "./render/icons.js";
 import { installIcons, ico } from "./render/uiicons.js";
 import { drawFacility } from "./render/buildings.js";
@@ -307,6 +308,7 @@ function paint(root) {
       cl = G.clubById(state, club);
     if (cl?.athletes[i]) paintPortrait(c, cl.athletes[i], { primary: cl.color, secondary: "#f4efe2" }, { bib: !!cl.athletes[i].elite });
   });
+  root.querySelectorAll("canvas[data-mascot]").forEach((c) => paintMascot(c, c.dataset.mascot, state.colors, c.dataset.pose));
   root.querySelectorAll("canvas[data-icon]").forEach((c) => paintIcon(c, c.dataset.icon));
   root.querySelectorAll("canvas[data-building]").forEach((c) => {
     const g = c.getContext("2d");
@@ -762,7 +764,7 @@ function doDay(now) {
 const tips = { queue: [], shownAt: 0, timer: 0 };
 function meetTip(id) {
   // Settled clubs (past the run of club-system introductions) have seen it all.
-  if (id !== "champs" && !G.nextIntroduction(state)) return;
+  if (!["champs", "roar"].includes(id) && !G.nextIntroduction(state)) return;
   if ((state.settings.meetTips || []).includes(id) || tips.queue.includes(id)) return;
   tips.queue.push(id);
   showTip();
@@ -796,6 +798,8 @@ function startBeat(beat) {
     view.hide = { side: beat.side, eventIndex: beat.eventIndex, attempt: beat.attempt };
     const offset = throwOffset(beat), timing = throwTiming(beat);
     if (hasCutIn(beat)) cue(SETUP_MS, () => sfx("skill"));
+    if (beat.roar) cue(0, () => sfx("roar"));
+    if (clapsFor(beat)) for (const at of clapTimes(timing.releaseAt)) cue(offset + at, () => sfx("clap"));
     cue(offset + timing.releaseAt, () => sfx("whoosh"));
     if (hasCutIn(beat)) cue(SETUP_MS + CUTIN_MS, () => meetTip("skill"));
     cue(offset + timing.landAt, () => {
@@ -804,6 +808,7 @@ function startBeat(beat) {
       view.lastMark = beat;
       meetTip(beat.foul ? "foul" : "field");
       sfx(beat.mark == null ? "foul" : "land");
+      if (beat.roarFilled) meetTip("roar");
       if (beat.side === "home" && beat.mark != null && (beat.newPb || beat.leading || beat.scoringSwing>0)) sfx("cheer");
       if (beat.worldRecord) {
         sfx("win");
@@ -869,11 +874,12 @@ function pumpMeet(dt) {
   if (beat) startBeat(beat);
 }
 function decide(tactic, quality = "good") {
-  const beat = G.decideThrow(state, tactic, quality, view.sig),
+  const beat = G.decideThrow(state, tactic, quality, view.sig, view.roar),
     speed = view.throwSpeed;
   view.throwSpeed = null;
   if (beat && speed && speed !== view.meetSpeed) view.beatSpeed = { beat, speed };
   view.sig = false;
+  view.roar = false;
   view.meter = null;
   view.meetPaused = false;
   if (beat) {
@@ -1008,6 +1014,14 @@ $("#app").addEventListener("click", async (e) => {
       break;
     case "throw-speed":
       view.throwSpeed = playbackSpeed(+b.dataset.speed);
+      break;
+    case "roar":
+      view.roar = !view.roar && G.roarReady(state);
+      if (view.roar) sfx("cheer");
+      break;
+    case "dare":
+      G.takeDare(state, +b.dataset.level);
+      if (G.chosenDare(state)) sfx("stamp");
       break;
     case "tactic":
       if (state.match?.phase !== "decide") return;

@@ -89,6 +89,11 @@ export function throwShot(phase, f) {
     return { rect: [ahead - SPACE.back, Math.min(y - SPACE.above, f.anticipate ? f.anticipate[1] - 30 : Infinity), ahead + SPACE.ahead, y + SPACE.below],
       rate: 4, pan: f.ahead ? RUN_PAN : undefined };
   }
+  // The home end behind the thrower, from the back row down to the circle.
+  if (phase === "crowd") {
+    const [x, y] = f.thrower;
+    return { rect: [x - SPACE.back - 20, 20, x + SPACE.ahead + 60, y + SPACE.below - 10], rate: 4 };
+  }
   // The whole javelin runway in one frame, from the top of the approach to past the arc.
   if (phase === "runway") {
     const [x, y] = f.start || f.thrower;

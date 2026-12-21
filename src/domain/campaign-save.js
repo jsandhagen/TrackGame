@@ -3,6 +3,7 @@ import { ensureCustom } from "./customize.js";
 import { newGame, makeClubs, seatElites, DEFAULT_SETTINGS } from "./game.js";
 import { validateSave as validateLegacy } from "./savegame.js";
 import { EVENT_IDS, CLUBS, FACILITIES, STADIUM, PLANS, BACKGROUNDS, ITEMS, SKILLS, RARITY, SPONSORS, SECRETS, GEAR_SLOTS, RANKS, PLOT_COUNT, CLUB_PLOT, PLOT_ORDER, PLOTS_BY_LEAGUE, ATHLETE_TYPES, FACIAL_HAIR } from "../game-content.js";
+import { ROAR_FULL, GRIT_MAX, DARES, freshTally } from "./showtime.js";
 import { syncMarks, rescore, matchClub, championshipClubs, isLeagueChampionship } from "./meet.js";
 import { INTRODUCTIONS } from "./progression.js";
 import { championshipQualified } from "./qualification.js";
@@ -272,6 +273,14 @@ function checkMatch(s, ids) {
   if (!Array.isArray(m.sigUsed) || !Array.isArray(m.rivalSig)) bad();
   if (m.last?.flightDistance != null && !num(m.last.flightDistance,0,200)) bad();
   if (m.weather != null && !WEATHER[m.weather]) bad();
+  // The crowd meter and the dare: absent in a first duel and in meets saved before they existed.
+  if (m.roar != null) {
+    if (!num(m.roar, 0, ROAR_FULL) || !m.tally || Object.keys(freshTally()).some((k) => !int(m.tally[k], 0, 1000)) || !int(m.grit ?? 0, 0, GRIT_MAX)) bad();
+  }
+  if (m.dare != null) {
+    const d = m.dare, D = Object.hasOwn(DARES, d.id) ? DARES[d.id] : null;
+    if (m.roar == null || !m.fields || !D || d.level !== D.level || (D.event && !EVENT_IDS.includes(d.event)) || (d.n != null && !int(d.n, 1, 36)) || (d.id === "distance" && !num(d.metres, 1, 200))) bad();
+  }
 }
 
 export function validateCampaign(input) {
@@ -326,6 +335,8 @@ export function validateCampaign(input) {
   for (const [list,max,pattern] of [[s.circuit.cleared,15,/^[0-4]:[0-2]$/],[s.circuit.duels,30,/^[0-4]:[0-5]$/]]) {
     if (list.length > max || new Set(list).size !== list.length || list.some(k => typeof k !== "string" || !pattern.test(k))) bad();
   }
+  if (s.circuit.grit != null && (typeof s.circuit.grit !== "object" || Array.isArray(s.circuit.grit) || Object.entries(s.circuit.grit).some(([k, n]) => !/^[0-4]:[0-2]$/.test(k) || !int(n, 0, GRIT_MAX)))) bad();
+  if (s.dare != null && (!word(s.dare.key) || !int(s.dare.level, 0, 2))) bad();
   if (!s.coaching || !int(s.coaching.insights,0,1e9) || !int(s.coaching.practiceDays,0,1e9) || !Array.isArray(s.coaching.unlocked) || new Set(s.coaching.unlocked).size !== s.coaching.unlocked.length || s.coaching.unlocked.some((id) => !PLANS[id]?.course)) bad();
   for (const a of s.roster || []) if (PLANS[a.plan]?.course && !s.coaching.unlocked.includes(a.plan)) bad();
   s.coaching.drills ??= {};

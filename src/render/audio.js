@@ -51,6 +51,8 @@ const SFX = {
   land: () => (noise(0, 0.12, 0.06, 300), tone(110, 0, 0.12, "triangle", 0.06)),
   foul: () => (tone(220, 0, 0.18, "sawtooth", 0.04), tone(165, 0.18, 0.25, "sawtooth", 0.04)),
   cheer: () => (noise(0, 0.9, 0.05, 1200), noise(0.1, 0.8, 0.03, 2400)),
+  clap: () => noise(0, 0.07, 0.06, 1500),
+  roar: () => (noise(0, 1.8, 0.09, 700), noise(0.15, 1.6, 0.06, 1500), [262, 330, 392, 523].forEach((f, i) => tone(f, i * 0.09, 0.35, "sawtooth", 0.025))),
   skill: () => (tone(440, 0, 0.3, "sawtooth", 0.03, 440), tone(880, 0.25, 0.25, "square", 0.03)),
   win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.2, "square", 0.04)),
   lose: () => [392, 349, 330, 262].forEach((f, i) => tone(f, i * 0.16, 0.22, "triangle", 0.05)),

@@ -14,7 +14,7 @@ export const LANDING_HOLD_MS = 1400;
 export const CELEBRATION_MS = 2200;
 
 export function isHighlight(beat) {
-  return beat?.type === "throw" && !!(beat.worldRecord || beat.signature || beat.divisionRecord || beat.passedRival ||
+  return beat?.type === "throw" && !!(beat.worldRecord || beat.signature || beat.roar || beat.divisionRecord || beat.passedRival ||
     (beat.newPb && beat.previousPb > 0) ||
     (beat.attempt > 0 && (beat.scoringSwing > 0 || beat.tookLead || beat.qualified)));
 }
@@ -27,6 +27,11 @@ export function celebrates(beat) {
 export function hasCutIn(beat) {
   return beat?.type === "throw" && !!beat.activations?.length && isHighlight(beat);
 }
+// The crowd's slow handclap: nine claps, closing up until the implement goes. It answers a Crowd
+// Roar and any last throw by your side. Times are ms into the throw.
+export const CLAPS = 9;
+export const clapsFor = beat => beat?.type === "throw" && beat.side === "home" && !!(beat.roar || beat.lastAttempt);
+export const clapTimes = releaseAt => Array.from({ length: CLAPS }, (_, k) => releaseAt * (Math.sqrt(9 + 28 * (k + 1)) - 3) / 14);
 export const throwOffset = beat => SETUP_MS + (hasCutIn(beat) ? CUTIN_MS : 0);
 
 // Short techniques drop the standing start a full event window would leave them, so every thrower
@@ -115,6 +120,7 @@ export function throwResult(beat) {
   else if (beat.seasonBest) detail.push("Season's best");
   else if (beat.improvement > 0) detail.push(`Improved by ${beat.improvement.toFixed(2)} m`);
   if (!detail.length) detail.push(beat.foul ? (beat.ownBest == null ? "Still needs a legal mark" : `${beat.ownBest.toFixed(2)} m still counts`) : `${beat.ownBest.toFixed(2)} m still counts`);
+  if (beat.roar) detail.push("Crowd Roar");
   if (beat.windSpeed) detail.push(windReading(beat.wind, beat.windSpeed));
   return { headline, detail: detail.join(" · ") };
 }

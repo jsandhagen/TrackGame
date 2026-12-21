@@ -4,6 +4,7 @@ import { line as voiceLine, idleSituation, emoteFor, CROWD_LINES, COACH_LINES } 
 import { CITY_ROADS, RESIDENTIAL_LOTS, STREET_LAMPS, CROSSINGS, FURNITURE, drawRoadMarkings, drawLoadingBay, ROSE_SEASON, drawStreetNetwork, drawResidentialLots, drawClubParcel, drawClubFront, drawPocketPark, drawStreetFurniture } from "./neighbourhood.js";
 import { MAP_W, MAP_H, LOTS, LOT_W, STREETS, LOWER_LOT_TOP, streetOf, baseOf, front, parcelBounds, PARKING, POCKET_PARK, BUS_BAY, BUS_STOP } from "./campus-layout.js";
 export { MAP_W, MAP_H, LOTS } from "./campus-layout.js";
+import { mascot } from "./mascots.js";
 import { figure, shadow, athleteLook, runFrame, walkFrame, gripOf } from "./sprites.js";
 import { throwLoop, throwLoopMs, throwMotion, throwReleasePoint, recoveryStyle } from "./throw-motion.js";
 import { lockedPlot, emptyPlot, tree, pine, bush, bench, box, TREE_KINDS } from "./buildings.js";
@@ -11,7 +12,7 @@ import { vehicle, vehicleLength, CAR_COLOURS } from "./vehicles.js";
 import { facilityModel, drawFacilityGround, drawFacilityStructure } from "./facility-scene.js";
 import { surface } from "./terrain.js";
 import { drawArena, drawArenaFront, animateArena, loopPoint, loopLength, insideBowl, BOWL, TRACK, LANE, SPOTS, GATE, CENTER, TOWER, MASTS, masts } from "./arena.js";
-import { PLANS, LEAGUES, PLOT_ORDER, PLOTS_BY_LEAGUE, STAT_SHORT, STAT_COLORS, SKINS, HAIRS, CLUB_PLOT } from "../game-content.js";
+import { PLANS, LEAGUES, PLOT_ORDER, PLOTS_BY_LEAGUE, STAT_SHORT, STAT_COLORS, SKINS, HAIRS, CLUB_PLOT, styleOf } from "../game-content.js";
 import { formOf, plotUnlocked, plotsOpen, plannedActivity, visitorsPerDay, stadiumCrowd, meetVenue, automaticDuties, effectiveDuty, dutySite, seasonOfDay, clockMinutes, nightness, weatherToday } from "../domain/game.js";
 
 // Walking pace in ms per pixel. When the day is short, people speed up (jogging, then running)
@@ -1164,6 +1165,10 @@ export function createWorld(cv) {
     const coachX = CENTER.x + Math.round(Math.sin(now / 3000) * 8),
       coachY = CENTER.y + 30;
     coachPos = [coachX, coachY];
+    // The mascot ambles across the infield, stopping to wave.
+    const stroll = o.calm ? 0 : (now / 90) % 180, amble = stroll < 80 ? stroll / 80 : stroll < 90 ? 1 : stroll < 170 ? 1 - (stroll - 90) / 80 : 0,
+      mascotX = CENTER.x - 74 + Math.round(amble * 44), mascotY = CENTER.y + 44, waving = amble === 0 || amble === 1;
+    list.push({ y: mascotY, draw: () => (shadow(g, mascotX, mascotY, 5), mascot(g, styleOf(s).mascot, s.colors, mascotX, mascotY, { pose: waving && !o.calm ? "cheer" : "idle", frame: o.calm ? 0 : Math.floor(now / 260) % 2, scale: 1 })) });
     list.push({ y: coachY, draw: () => (shadow(g, coachX, coachY, 5), figure(g, { look: { skin: "#e2b08a", hair: "#4a3a2a", style: 0, special: "kid" }, shirt: s.colors.secondary, collar: s.colors.primary, shorts: "#3a3e46", pose: "study", frame: Math.floor(now / 900) % 2 }, coachX, coachY)) });
     list.sort((a, b) => a.y - b.y).forEach((d) => d.draw());
     drawPiece(base.front, now);
