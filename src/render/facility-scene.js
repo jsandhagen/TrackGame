@@ -61,7 +61,23 @@ export function facilityModel(type, level, index) {
   }
   const door = main ? doorPlan({ family: spec.family }, spec, main) : null,
     entry = main ? [door.x + Math.floor(door.w / 2), b + 2] : [x + 52, b];
-  return { type, level, L, index, x, top, b, bounds, blocks, main, family: spec?.family, entry, depth: b + 3, gate: [x + 31, streetOf(index) - 12] };
+  return { type, level, L, index, x, top, b, bounds, blocks, main, door, family: spec?.family, entry, depth: b + 3, gate: [x + 31, streetOf(index) - 12] };
+}
+// Every window of the main building, row by row: what the windows are drawn from, and what comes on
+// after dark (facility-life.js). Skips only a window whose frame would touch the nameboard.
+export function windowRects(m) {
+  const spec = T[m.type], main = m.main;
+  if (!spec?.window) return [];
+  const kind = spec.window, [w, h] = WINDOW[kind], rows = spec.rows || 1, sign = signRect(m, spec, main), door = m.door, slots = windowSlots(m, spec, main, door), out = [];
+  for (let row = 0; row < rows; row++) {
+    const y = m.family === 'commercial' ? main.y - 10 : main.y - 6 - h - row * (h + 5);
+    // An upper floor also has a window over the door.
+    for (const x of row && centred(m) ? [...slots, door.x + Math.round(door.w / 2) - Math.round(w / 2)] : slots) {
+      if (x - 1 < sign.x + sign.w && x + w + 1 > sign.x && y - 1 <= sign.y + 9) continue;
+      out.push({ x, y, w, h, row, kind, lit: hash(x * 13 + row * 7 + m.index) < (spec.lit || .12) });
+    }
+  }
+  return out;
 }
 export function projectedFootprint(block) {
   const { x, y, w, d } = block, dx = Math.round(d * DX), dy = Math.round(d * DY);
@@ -139,24 +155,12 @@ function windowSlots(m, spec, main, door) {
   } else for (let xx = door.x + door.w + (kind === 'shop' ? 4 : 6); fits(xx); xx += ww + (kind === 'shop' ? 5 : 4)) out.push(xx);
   return out;
 }
-// Windows in their slots, row by row, clear of the nameboard. Only some are lit: warm windows
-// are a focal point, not wallpaper.
-function windows(g, m, spec, main, door, season) {
+// Only some windows are lit by day: warm windows are a focal point, not wallpaper.
+function windows(g, m, spec, main, season) {
   if (!spec.window) return;
-  const kind = spec.window, [ww, wh] = WINDOW[kind], rows = spec.rows || 1, sign = signRect(m, spec, main),
-    trim = m.family === 'civic' ? '#f2ead6' : m.family === 'industrial' ? tone(main.wall, -.4) : '#efe6cf', lit = spec.lit || .12;
-  const slots = windowSlots(m, spec, main, door);
-  for (let row = 0; row < rows; row++) {
-    const y = m.family === 'commercial' ? main.y - 10 : main.y - 6 - wh - row * (wh + 5);
-    // An upper floor also has a window over the door.
-    const xs = row && centred(m) ? [...slots, door.x + Math.round(door.w / 2) - Math.round(ww / 2)] : slots;
-    for (const xx of xs) {
-      // Skip only a window whose frame would actually touch the board or its shadow.
-      if (xx - 1 < sign.x + sign.w && xx + ww + 1 > sign.x && y - 1 <= sign.y + 9) continue;
-      const on = hash(xx * 13 + row * 7 + m.index) < lit;
-      windowAt(g, kind, xx, y, { lit: on, trim, shutter: tone(main.roof, -.05), box: m.type === 'dorm' || (m.type === 'lodge' && row === 0) ? ['#e86a6a', '#f6d04c', '#c890e0'][(xx >> 2) % 3] : null, goods: m.type === 'shop' ? ['#f4efe2', '#e05a4a', '#4a7ab0'] : m.type === 'cafe' ? ['#c88a4a', '#f4e4c0', '#a0603a'] : null, season });
-    }
-  }
+  const trim = m.family === 'civic' ? '#f2ead6' : m.family === 'industrial' ? tone(main.wall, -.4) : '#efe6cf';
+  for (const { x, y, row, kind, lit } of windowRects(m))
+    windowAt(g, kind, x, y, { lit, trim, shutter: tone(main.roof, -.05), box: m.type === 'dorm' || (m.type === 'lodge' && row === 0) ? ['#e86a6a', '#f6d04c', '#c890e0'][(x >> 2) % 3] : null, goods: m.type === 'shop' ? ['#f4efe2', '#e05a4a', '#4a7ab0'] : m.type === 'cafe' ? ['#c88a4a', '#f4e4c0', '#a0603a'] : null, season });
 }
 // The entrance gets the most detail on each building.
 function entrance(g, m, spec, main, colors, door) {
@@ -451,10 +455,10 @@ export function drawFacilityStructure(g, m, season, colors, now = 0) {
   for (const block of m.blocks) {
     drawBuildingVolume(g, block, season);
     if (block === m.main) {
-      const main = m.main, door = doorPlan(m, spec, main);
+      const main = m.main, door = m.door;
       ctx.door = door;
       det.roof?.(g, ctx);
-      windows(g, m, spec, main, door, season);
+      windows(g, m, spec, main, season);
       det.facade?.(g, ctx);
       entrance(g, m, spec, main, colors, door);
       nameboard(g, m, spec, main, colors);

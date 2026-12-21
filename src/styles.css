@@ -1552,18 +1552,29 @@ details.danger {
   box-shadow: 0 0 0 2px var(--gold);
 }
 canvas.building {
-  width: 104px;
-  height: 66px;
+  width: 112px;
+  height: 84px;
   flex: none;
+  image-rendering: pixelated;
+  border-radius: 6px;
 }
 canvas.building.tiny {
-  width: 64px;
-  height: 40px;
+  width: 72px;
+  height: 54px;
 }
 .facility-head {
   display: flex;
   gap: 10px;
   align-items: center;
+}
+/* The building being looked at gets the big picture, with its people. */
+.facility-head > canvas.building {
+  width: 224px;
+  height: 168px;
+  border: 2px solid var(--line);
+}
+@media (max-width: 480px), (max-height: 480px) {
+  .facility-head > canvas.building { width: 168px; height: 126px; }
 }
 .facility-head p {
   font-size: 12px;
@@ -4922,12 +4933,13 @@ dialog[open] .dialog-body > :nth-child(n + 5) { animation-delay: 0.24s; }
 .form-up { display: inline-block; padding: 1px 6px; border-radius: 6px; background: #fff0b8; color: #6a4a08; animation: pop-in 0.4s 0.5s ease-out both; }
 /* Build and upgrade confirmations. */
 .confirm-build { display: flex; gap: 12px; align-items: flex-start; }
-.confirm-build > canvas.building { flex: none; width: 156px; height: 99px; image-rendering: pixelated; }
+.confirm-build > canvas.building { flex: none; width: 224px; height: 168px; image-rendering: pixelated; }
 .confirm-build p { margin: 0 0 8px; }
 .confirm-facts { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
 .confirm-facts b { font-family: var(--display); font-size: 15px; }
 .confirm-facts .neg { color: var(--red); }
 @media (max-width: 480px) { .confirm-build { flex-direction: column; } }
+@media (max-height: 480px) { .confirm-build > canvas.building { width: 168px; height: 126px; } }
 
 /* Athlete types: growth meters beside stats, and the athlete picker for a training session. */
 .rate {

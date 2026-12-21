@@ -47,6 +47,11 @@ const SFX = {
   goal: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.08, 0.16, "triangle", 0.05)),
   combo: () => [523, 784, 659, 1047, 1319].forEach((f, i) => tone(f, i * 0.06, 0.14, "square", 0.035)),
   build: () => (noise(0, 0.15, 0.05, 400), tone(392, 0.1, 0.1, "square", 0.03), tone(523, 0.2, 0.15, "square", 0.03)),
+  // Training: a footfall, a bar set down, a ball or tyre slammed, and an implement caught by the net.
+  step: () => noise(0, 0.04, 0.025, 700),
+  thud: () => (noise(0, 0.14, 0.07, 220), tone(92, 0, 0.16, "triangle", 0.08, -30)),
+  slam: () => (noise(0, 0.1, 0.07, 420), tone(130, 0, 0.12, "triangle", 0.07, -50)),
+  net: () => (noise(0, 0.16, 0.04, 2600), noise(0.04, 0.12, 0.02, 900)),
   whoosh: () => noise(0, 0.35, 0.05, 1600),
   land: () => (noise(0, 0.12, 0.06, 300), tone(110, 0, 0.12, "triangle", 0.06)),
   foul: () => (tone(220, 0, 0.18, "sawtooth", 0.04), tone(165, 0.18, 0.25, "sawtooth", 0.04)),
