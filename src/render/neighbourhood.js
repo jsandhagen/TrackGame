@@ -1,3 +1,4 @@
+import { meadow, border, blossomTree, parkBench, footbridge } from './park.js';
 import { rect, poly, line, ellipse, shade, hash, px, tone, selOut, CAST } from './pixel.js';
 import { vehicle, vehicleLength, CAR_COLOURS } from './vehicles.js';
 import { windowAt, tree, bush, bench, lamp } from './buildings.js';
@@ -5,7 +6,8 @@ import { text } from './font.js';
 import { MAP_W, MAP_H, STREETS, LOWER_LOT_TOP, POCKET_PARK, PARKING } from './campus-layout.js';
 import { withinGround, surface } from './terrain.js';
 import { projectedFootprint } from './facility-scene.js';
-import { drawBuildingVolume, windowAt as houseWindow, doorAt, steps, chimney, smoke, laundry, woodpile, chair, wateringCan, bike, barrel, aboard, crate, vine, SHADOW } from './architecture.js';
+import { frontGable } from './landmarks.js';
+import { gardenTree, hedge, drawBuildingVolume, windowAt as houseWindow, doorAt, steps, chimney, smoke, laundry, woodpile, chair, wateringCan, bike, barrel, aboard, crate, vine, SHADOW } from './architecture.js';
 const BOULEVARD = STREETS.blvd;
 
 // Carriageways are a single connected network. Walking routes use their sidewalks.
@@ -43,9 +45,9 @@ export const STREET_LAMPS = [
   ...[610, 734, 858].map(x => [x, 129]),
   ...[324, 412, 650, 738, 836, 930].map(x => [x, 537]),
 ];
-// Warm, dark tarmac rather than a cool engineering grey.
-const ASPHALT = '#6e6a66';
-const green = season => ['#8fb76b', '#79a75d', '#a5a36b', '#e1e7de'][season];
+// Muted streets keep the warm shopfronts prominent.
+const ASPHALT = '#606273';
+const green = season => ['#a4c96d', '#8cb957', '#c1ad62', '#e1e7de'][season];
 const stone = season => season === 3 ? '#e5e6df' : '#d8c8aa';
 function walk(g, x, y, w, h, season) {
   const c = stone(season);
@@ -78,7 +80,7 @@ export function drawStreetNetwork(g, season) {
     rect(g, x, y, w, h, ASPHALT);
     // Cobbled gutters line both kerbs, so the tarmac reads narrower and warmer; the north and
     // west gutters sit in the kerb's shadow.
-    const setts = '#8e8174';
+    const setts = '#777787';
     for (const [gx, gy, gw, gh, dark] of horizontal(r) ? [[x, y, w, 2, true], [x, y + h - 2, w, 2, false]] : [[x, y, 2, h, true], [x + w - 2, y, 2, h, false]]) {
       rect(g, gx, gy, gw, gh, dark ? tone(setts, -.12) : setts);
       for (let k = 0; k < (horizontal(r) ? gw : gh); k += 3) rect(g, horizontal(r) ? gx + k : gx, horizontal(r) ? gy : gy + k, horizontal(r) ? 1 : 2, horizontal(r) ? 2 : 1, tone(setts, -.22));
@@ -104,7 +106,7 @@ export function drawStreetNetwork(g, season) {
     ];
     const clear = p => !gaps.some(([a, b]) => p >= a && p <= b);
     if (r.kind !== 'residential') {
-      const dash = r.kind === 'main' ? 8 : 5, step = r.kind === 'main' ? 14 : 16, paint = r.kind === 'main' ? '#d8ccaa' : '#bdb49c';
+      const dash = r.kind === 'main' ? 8 : 5, step = r.kind === 'main' ? 14 : 16, paint = r.kind === 'main' ? '#c2b799' : '#a7a398';
       for (let p = start + 7; p < end - 3; p += step) if (clear(p) && clear(p + dash)) {
         const x = isH ? p : r.x1, y = isH ? r.y1 : p;
         rect(g, x - (isH ? 0 : 1), y - (isH ? 1 : 0), isH ? dash : 2, isH ? 2 : dash, paint);
@@ -237,7 +239,7 @@ function uprightCar(g,x,y,color) {
   for(const dx of [1,5]) rect(g,x+dx,y+1,2,1,'#e5d9aa');
 }
 export function drawResidentialLots(g,season,items) {
-  const colors=['#d7cab3','#c2d1c8','#dfc3a3','#c4b8a5','#d9d4bc','#b4c8ce','#d1b49a','#c4caba','#e1c8ae'];
+  const colors=['#ffcf91','#8cccd6','#ffe2a4','#ffecb8','#d97755','#ecab72','#dd9c68','#f3d39a','#8dc9bb'];
   for(const lot of RESIDENTIAL_LOTS) {
     const {x,y,w,h,seed}=lot, large=w>60, base=large?y+69:y+48, front=y+h;
     // No two neighbours share a design: each lot has its own form, materials, roof and the
@@ -269,7 +271,12 @@ export function drawResidentialLots(g,season,items) {
     // Gate aprons end at the sidewalk, before the kerb and carriageway.
     walk(g,doorX,front,5,(large?BOULEVARD:130)-front,season);
     if(lot.kind!=='bakery') walk(g,driveX,front,large?14:10,(large?BOULEVARD:130)-front,season);
-    items.push({y:y+4,draw:g=>fence(g,x+1,y+4,w-3,'#b8aa8c')});
+    items.push({y:y+4,draw:g=>hedge(g,x+1,y+4,w-3,season,seed)});
+    if (seed !== 1 && seed !== 4) {
+      const trunkY = y + (large ? 32 : 11 + seed * 3);
+      items.push({y:trunkY,draw:g=>gardenTree(g,x+w-13,trunkY,season,seed)});
+    }
+    if (seed % 3 === 0 || seed === 4) items.push({y:y+18,draw:g=>gardenTree(g,x+13,y+18,season,seed+7)});
     if(lot.kind!=='bakery' && seed%2===0) items.push({y:front-5,draw:g=>uprightCar(g,driveX+1,front-23,['#a56650','#718ba1','#c2ad69'][seed%3])});
     const fenceColor=seed%2?'#c4bda6':'#e1dac3';
     // Gate and driveway openings are real gaps, not paint over the footpath.
@@ -282,13 +289,20 @@ export function drawResidentialLots(g,season,items) {
     }});
     for(const dx of large?[8,66]:[7,36]) items.push({y:front-5,draw:g=>bush(g,x+dx,front-5,season)});
     if(large) {
-      items.push({y:y+20,draw:g=>tree(g,x+70,y+20,.7,season,seed)});
+      items.push({y:y+18,draw:g=>tree(g,x+45,y+18,.95,season,seed,"flower")});
       items.push({y:y+25,draw:g=>bench(g,x+10,y+25)});
     }
     if(form.laundry&&!bakery) items.push({y:y+16,draw:g=>laundry(g,x+(large?40:40),y+16,large?18:14,['#f4f0e6',colors[(seed+3)%9],'#9ab4d0','#e8a0a0'],0,seed)});
     items.push({y:base,draw:(g,now=0)=>{
       if(form.woodpile) woodpile(g,lx-3,base-1,2);
       drawBuildingVolume(g,home,season);
+      if (form.crossGable) {
+        const cx = lx + Math.round(buildingW / 2), baseY = base - buildingH;
+        frontGable(g, cx, baseY, 12, 14, home.wall, home.roof, season);
+        ellipse(g, cx, baseY - 5, 4, 4, '#383047');
+        ellipse(g, cx, baseY - 5, 3, 3, '#5496b8');
+        rect(g, cx - 1, baseY - 8, 1, 6, '#fff0cd');
+      }
       const rows=buildingH>=27?2:1, kind=large?'shutter':'sash', inset=large?6:4, slots=[lx+inset,lx+buildingW-inset-6];
       for(let row=0;row<rows;row++) for(const wx of row&&!bakery?[...slots,doorX]:bakery?[lx+buildingW-inset-6]:slots) {
         if(bakery&&row===0) continue;
@@ -296,9 +310,9 @@ export function drawResidentialLots(g,season,items) {
       }
       if(bakery) {
         houseWindow(g,'shop',lx+3,base-13,{lit:true,goods:['#d8a050','#f0d090','#b87a3a']});
-        for(let xx=lx-1;xx<lx+buildingW+1;xx+=4) rect(g,xx,base-15,Math.min(4,lx+buildingW+1-xx),3,xx%8?'#efe5c6':'#9b6252');
+        for(let xx=lx-1;xx<lx+buildingW+1;xx+=4) rect(g,xx,base-15,Math.min(4,lx+buildingW+1-xx),3,(xx-lx+1)%8?'#fff4da':'#df4550');
         rect(g,lx,base-12,buildingW,1,SHADOW);
-        rect(g,lx-2,base-buildingH+2,38,9,'#80614d');rect(g,lx-2,base-buildingH+2,38,1,tone('#80614d',.25));text(g,'BAKERY',lx,base-buildingH+3,{color:'#f4ead5',outline:null});
+        rect(g,lx-2,base-buildingH+2,38,9,'#672d42');rect(g,lx-2,base-buildingH+2,38,1,tone('#80614d',.25));text(g,'BAKERY',lx,base-buildingH+3,{color:'#f4ead5',outline:null});
       }
       doorAt(g,'panel',doorX,base,{color:form.door,w:6,h:11});
       steps(g,doorX-1,base,8);
@@ -330,25 +344,21 @@ export function drawResidentialLots(g,season,items) {
 // House designs along the residential streets: cottage, two-storey, bungalow, a timber house
 // with a porch, a brick semi with dormer-height eaves, and a plaster villa.
 const HOUSE_FORMS = [
-  {h:20,material:'brick',roof:'#9a5a42',roofKind:'gable',gable:7,roofMat:'tile',chimney:'#8a5040',smoke:true,boxes:true,can:true,door:'#4a6a8a',woodpile:true},
-  {h:29,material:'clapboard',roof:'#5f6e7a',roofKind:'gable',gable:6,roofMat:'slate',laundry:true,door:'#a04a3a',shutter:'#4a6a5a'},
-  {h:25,material:'plaster',roof:'#a85a3e',roofKind:'gable',gable:7,roofMat:'tile',door:'#5a7a5a'},
-  {h:18,w:36,material:'stone',roof:'#6a5a48',roofKind:'hip',gable:7,roofMat:'shingle',porch:true,chair:true,laundry:true,door:'#7a5a8a'},
-  {h:28,material:'brick',roof:'#4f5866',roofKind:'hip',gable:6,roofMat:'slate',chimney:'#7a4a3a',bike:true,boxes:true,door:'#2f5a4a'},
-  {h:21,material:'timber',roof:'#7a5a40',roofKind:'gable',gable:8,roofMat:'shingle',porch:true,vine:true,rainBarrel:true,chimney:'#8a7a6a',smoke:true,door:'#8a4a3a'},
+  {h:20,material:'brick',roof:'#c74635',roofKind:'gable',gable:7,roofMat:'tile',chimney:'#8a5040',smoke:true,boxes:true,can:true,door:'#4a6a8a',woodpile:true},
+  {h:29,material:'clapboard',roof:'#325786',crossGable:true,roofKind:'gable',gable:6,roofMat:'slate',laundry:true,door:'#a04a3a',shutter:'#4a6a5a'},
+  {h:25,material:'plaster',roof:'#de6c34',roofKind:'gable',gable:7,roofMat:'tile',door:'#5a7a5a'},
+  {h:18,w:36,material:'stone',roof:'#21857c',roofKind:'hip',gable:7,roofMat:'shingle',porch:true,chair:true,laundry:true,door:'#7a5a8a'},
+  {h:28,material:'brick',roof:'#463f69',roofKind:'hip',gable:6,roofMat:'slate',chimney:'#7a4a3a',bike:true,boxes:true,door:'#2f5a4a'},
+  {h:21,material:'timber',roof:'#934257',crossGable:true,roofKind:'gable',gable:8,roofMat:'shingle',porch:true,vine:true,rainBarrel:true,chimney:'#8a7a6a',smoke:true,door:'#8a4a3a'},
   {h:22,material:'plaster',roof:'#8b6350',roofKind:'gable',gable:7,roofMat:'tile',vine:true,chair:true,door:'#3a5a7a'},
-  {h:28,material:'brick',roof:'#617784',roofKind:'gable',gable:7,roofMat:'slate',chimney:'#8a5040',laundry:true,bike:true,door:'#6a3a3a',shutter:'#3f5a4a'},
-  {h:20,material:'clapboard',roof:'#8a7456',roofKind:'hip',gable:8,roofMat:'shingle',porch:true,chair:true,can:true,woodpile:true,door:'#4a7a6a',shutter:'#7a5a3a'},
+  {h:28,material:'brick',roof:'#396298',crossGable:true,roofKind:'gable',gable:7,roofMat:'slate',chimney:'#8a5040',laundry:true,bike:true,door:'#6a3a3a',shutter:'#3f5a4a'},
+  {h:20,material:'clapboard',roof:'#b4403b',roofKind:'hip',gable:8,roofMat:'shingle',porch:true,chair:true,can:true,woodpile:true,door:'#4a7a6a',shutter:'#7a5a3a'},
 ];
-const HEDGE = ['#5f8f4a', '#4d8445', '#8a7a40', '#9aa898'];
 export function drawClubParcel(g,x,top,w,front,open,season,index) {
   const color=open?green(season):shade(green(season),-.08),y=top+8,h=front-y;
   withinGround(g,{x:x+1,y,w:w-2,h},()=>surface(g,x+1,y,w-2,h,color,'lawn',index));
-  // A clipped hedge closes the back of each plot: sunlit along its top, a cool shadow on the
-  // lawn below, and leaf clusters rather than a hard line.
-  const hc=open?HEDGE[season]:tone(HEDGE[season],-.12);
-  rect(g,x+1,y,w-2,4,hc);rect(g,x+1,y,w-2,1,tone(hc,.24));rect(g,x+1,y+4,w-2,1,CAST);
-  for(let xx=x+3;xx<x+w-3;xx+=6) {rect(g,xx,y+1,2,1,tone(hc,.12));px(g,xx+3,y+3,tone(hc,-.24));}
+  hedge(g, x + 2, y + 5, w - 4, season, index);
+  rect(g, x + 3, y + 6, w - 5, 1, CAST);
   // Plot edges: lit on the left, shaded on the right.
   rect(g,x+1,y+4,1,h-4,tone(color,.16));
   rect(g,x+w-2,y+4,1,h-4,tone(color,-.2));
@@ -356,7 +366,12 @@ export function drawClubParcel(g,x,top,w,front,open,season,index) {
 export const ROSE_SEASON = { v: 1 };
 export function drawClubFront(g,x,w,front,open,index) {
   const c=open?'#bfc1a7':'#a7ae95';
-  for(const [a,b] of [[2,24],[39,w-2]]) {fence(g,x+a,front,b-a,c);if(open&&index%3!==1)roses(g,x+a,front,b-a,ROSE_SEASON.v,index*5+a);}
+  for (const [a,b] of [[2,24],[39,w-2]]) {
+    if (open && index % 3 !== 1) {
+      hedge(g, x + a, front, b - a, ROSE_SEASON.v, index + a);
+      roses(g, x + a, front, b - a, ROSE_SEASON.v, index * 5 + a);
+    } else fence(g, x + a, front, b - a, c);
+  }
   for(const dx of [23,38]) {rect(g,x+dx,front-6,2,8,open?'#b5ad96':'#9b9e87');rect(g,x+dx-1,front-7,4,1,'#e0d8c0');}
   if(open) {
     rect(g,x+7,front-5,10,4,'#6c8178');text(g,String(index+1),x+8,front-5,{scale:.6,color:'#f3ebd6',outline:null});
@@ -364,9 +379,8 @@ export function drawClubFront(g,x,w,front,open,index) {
 }
 // The pocket park, designed as a place rather than a lawn with things on it: a gravel path
 // loops round a natural pond from the gate on Club Row to the boulevard; the pond has a stone
-// bank, lily pads, reed clumps and a pair of ducks; a mulched play corner holds a swing and a
-// slide; shrubs and flowers line the fence, and a few trees of different kinds frame it all.
-const PARK_POND = [[76, 37, 27, 10], [58, 40, 12, 7], [94, 33, 13, 7]];
+// bank, lily pads, reed clumps and a pair of ducks; a mulched play corner holds a swing; shrubs and flowers line the fence, and a few trees of different kinds frame it all.
+const PARK_POND = [[76, 37, 27, 10], [58, 40, 12, 7], [94, 33, 16, 9], [110, 36, 15, 6], [129, 37, 11, 7]];
 function blob(g, ox, oy, grow, c) { for (const [cx, cy, rx, ry] of PARK_POND) ellipse(g, ox + cx, oy + cy, rx + grow, ry + Math.max(0, grow - 1), c); }
 function stampPath(g, pts, season) {
   const edge = season === 3 ? '#cfd2cc' : '#b8a684', fill = season === 3 ? '#eceee8' : '#dccca8';
@@ -378,8 +392,8 @@ export function drawPocketPark(g,season,items) {
   const {x,y,w,h}=POCKET_PARK, lawn=green(season);
   withinGround(g,POCKET_PARK,()=>{
     surface(g,x,y,w,h,lawn,'lawn');
-    // Mown stripes on the open lawn.
-    for(let xx=x+4;xx<x+w;xx+=14) rect(g,xx,y+4,7,h-8,tone(lawn,.04));
+    meadow(g, x + 79, y + 35, 63, 31, season);
+    meadow(g, x + 25, y + 51, 24, 14, season);
     // The play corner on bark mulch: a soft, wide patch flattened by depth like the pond, in two
     // overlapping lobes with a darker trodden rim and grass creeping over its edge.
     const mulch=season===3?'#dcd4cc':'#b08458', rim=season===3?'#c8c0b8':'#86603e';
@@ -395,26 +409,20 @@ export function drawPocketPark(g,season,items) {
     stampPath(g,[...loop,...curve([x+24,y-1],[x+36,y+22],[x+24,y+16]),...curve([x+115,y+h+2],[x+112,y+57],[x+116,y+64])],season);
     // The pond: stone bank, earth lip on the near side, deep edge, open water, reflections.
     if(season===3){blob(g,x,y,3,'#e4e6e2');blob(g,x,y,1,'#c8d8e0');blob(g,x,y,-1,'#dceaf2');for(const [dx,dy] of [[64,34],[84,38]])rect(g,x+dx,y+dy,9,1,'#f4f8fa');return;}
-    blob(g,x,y,3,'#b8a888'); for(let k=0;k<30;k++){const a=k/30*Math.PI*2;px(g,x+76+Math.round(Math.cos(a)*29),y+37+Math.round(Math.sin(a)*12),k%3?'#9a8a6c':'#d4c8a8');}
+    blob(g,x,y,3,'#5d9940'); for(let k=0;k<30;k++){const a=k/30*Math.PI*2;px(g,x+76+Math.round(Math.cos(a)*29),y+37+Math.round(Math.sin(a)*12),k%3?'#9a8a6c':'#d4c8a8');}
     blob(g,x,y+1,1,'#6a5a44');
-    blob(g,x,y,1,'#3e6a88'); blob(g,x,y,0,'#4e82aa');
-    for(const [dx,dy,rx,ry] of [[72,35,18,5],[56,39,7,3],[92,32,8,3]]) ellipse(g,x+dx,y+dy,rx,ry,'#5e94bc');
+    blob(g,x,y,1,'#204768'); blob(g,x,y,0,'#1b91b5');
+    for(const [dx,dy,rx,ry] of [[72,35,18,5],[56,39,7,3],[92,32,11,5],[112,36,10,3]]) ellipse(g,x+dx,y+dy,rx,ry,'#49c8d6');
     for(const [dx,dy,l] of [[64,33,8],[80,36,6],[90,31,5],[56,40,4]]) rect(g,x+dx,y+dy,l,1,'#a8d0e4');
     // Lily pads in a cluster by the far bank, two in flower.
     for(const [dx,dy,f] of [[96,36,1],[100,38,0],[92,39,0],[60,43,1]]){ellipse(g,x+dx,y+dy,2,1,'#5a9a4a');px(g,x+dx+1,y+dy,'#3e7a3a');if(f)px(g,x+dx,y+dy-1,season===2?'#e8b040':'#f4b8c8');}
     if(season===2) for(let k=0;k<6;k++) px(g,x+60+Math.round(hash(k*5)*36),y+32+Math.round(hash(k*9)*10),['#d8843a','#e8b040'][k%2]);
   });
-  // A loose border of shrubs inside the fence: groups of different sizes with gaps, and flowers
-  // in clusters between them, rather than one bush repeated in a row.
-  items.push({y:y+9,draw:g=>{
-    for(const [bx,sz] of [[44,2],[50,1],[62,0],[80,2],[86,1],[108,1],[115,2],[121,0],[132,1]]) {
-      const by=y+8+(sz===0?1:0);
-      if(sz===2){bush(g,x+bx,by,season);bush(g,x+bx+3,by-2,season);}
-      else if(sz===1) bush(g,x+bx,by,season);
-      else if(season<2) for(let f=0;f<6;f++) {px(g,x+bx-3+f,by-(f%2),'#4e8a44');px(g,x+bx-3+f,by-1-(f%2),['#e86a6a','#f6d04c','#f4f0e6','#c890e0'][(f+bx)%4]);}
-    }
-    bush(g,x+7,y+8,season);
-  }});
+  for (const [dx, dy, width, color] of [[57, 9, 11, 2], [74, 8, 8, 0],
+      [38, 37, 7, 1], [56, 53, 10, 0], [92, 52, 12, 3], [13, 64, 11, 2]]) {
+    items.push({y: y + dy, draw: g => border(g, x + dx, y + dy, width, season, color)});
+  }
+  items.push({y: y + 48, draw: g => footbridge(g, x + 126, y + 37, season)});
   // Reed clumps at the pond's ends, cattails topped in brown.
   if(season!==3) for(const [rx,ry] of [[48,40],[51,43],[104,30],[107,33]]) items.push({y:y+ry+1,draw:g=>{
     for(let k=0;k<4;k++){const hh=5+((k*7+rx)%4);rect(g,x+rx+k,y+ry-hh,1,hh,k%2?'#4e8a44':'#6aa050');if(k%2===0)rect(g,x+rx+k,y+ry-hh-2,1,2,'#7a5434');}
@@ -443,9 +451,12 @@ export function drawPocketPark(g,season,items) {
     for(const e of ends) { rect(g,e-1,gy+1,3,1,SHADOW); line(g,e,gy,...mid(e),frame); px(g,e,gy,lit); }
   }});
   // Trees of different kinds frame the park without crowding the water.
-  for(const [tx,ty,kind,sc] of [[x+139,y+16,'column',.75],[x+36,y+69,'round',.62],[x+138,y+60,'wide',.6],[x+66,y+68,'flower',.55]]) items.push({y:ty,draw:g=>tree(g,tx,ty,sc,season,tx+ty,kind)});
+  items.push({y: y + 24, draw: g => blossomTree(g, x + 19, y + 24, season)});
+  for (const [dx, dy, seed] of [[44, 23, 1], [118, 22, 2], [134, 24, 0], [35, 68, 2], [133, 68, 1]]) {
+    items.push({y: y + dy, draw: g => gardenTree(g, x + dx, y + dy, season, seed)});
+  }
   // A bench facing the water, a bin beside it, and a drinking fountain by the gate path.
-  items.push({y:y+15,draw:g=>{bench(g,x+92,y+15);rect(g,x+104,y+10,4,5,'#4a6a5a');rect(g,x+104,y+10,4,1,'#6a8a7a');rect(g,x+104,y+15,4,1,SHADOW);
+  items.push({y:y+15,draw:g=>{parkBench(g,x+93,y+10);rect(g,x+104,y+10,4,5,'#4a6a5a');rect(g,x+104,y+10,4,1,'#6a8a7a');rect(g,x+104,y+15,4,1,SHADOW);
     rect(g,x+40,y+11,3,6,'#8a948e');rect(g,x+39,y+10,5,2,'#b4bcb6');px(g,x+41,y+9,'#8ac8e0');rect(g,x+39,y+17,5,1,SHADOW);}});
   // The entrance: brick piers either side of the gate and a name board.
   items.push({y:y+3,draw:g=>{

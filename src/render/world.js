@@ -537,7 +537,7 @@ function baseWorld(s) {
     // never the same pair on every lot.
     if (open && !p) for (const [k, bx] of [[0, x + 9], [1, x + LOT_W - 9]]) if (hash(i * 7 + k) > .35) items.push({ y: b + 8, draw: (g) => bush(g, bx + Math.round((hash(i * 3 + k) - .5) * 6), b + 8, season) });
     if (!open) items.push({ y: b, draw: (g) => lockedPlot(g, x + 2, top + 14, LEAGUES[leagueForPlot(i)].name.split(" ")[0].toUpperCase(), season) });
-    else if (!p) items.push({ y: b, draw: (g) => emptyPlot(g, x + 2, top + 14) });
+    else if (!p) items.push({ y: b, draw: (g) => emptyPlot(g, x + 2, top + 14, season) });
     else {
       const model=facilityModel(p.type,p.level,i);
       drawFacilityGround(g,model,season);
@@ -1207,7 +1207,7 @@ export function createWorld(cv) {
     // The mascot ambles across the infield, stopping to wave.
     const stroll = o.calm ? 0 : (now / 90) % 180, amble = stroll < 80 ? stroll / 80 : stroll < 90 ? 1 : stroll < 170 ? 1 - (stroll - 90) / 80 : 0,
       mascotX = CENTER.x - 74 + Math.round(amble * 44), mascotY = CENTER.y + 44, waving = amble === 0 || amble === 1;
-    list.push({ y: mascotY, draw: () => (shadow(g, mascotX, mascotY, 5), mascot(g, styleOf(s).mascot, s.colors, mascotX, mascotY, { pose: waving && !o.calm ? "cheer" : "idle", frame: o.calm ? 0 : Math.floor(now / 260) % 2, scale: 1 })) });
+    list.push({ y: mascotY, draw: () => (shadow(g, mascotX, mascotY, 5), mascot(g, styleOf(s).mascot, s.colors, mascotX, mascotY, { pose: o.calm ? "idle" : waving ? "cheer" : "walk", frame: o.calm ? 0 : Math.floor(now / 260) % 2, scale: 1 })) });
     list.push({ y: coachY, draw: () => (shadow(g, coachX, coachY, 5), figure(g, { look: { skin: "#e2b08a", hair: "#4a3a2a", style: 0, special: "kid" }, shirt: s.colors.secondary, collar: s.colors.primary, shorts: "#3a3e46", pose: round.pose, frame: round.frame, flip: round.flip }, coachX, coachY)) });
     list.sort((a, b) => a.y - b.y).forEach((d) => d.draw());
     drawPiece(base.front, now);

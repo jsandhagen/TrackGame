@@ -21,7 +21,7 @@ const edges = (g, list) => { for (const [x0, y0, x1, y1, c] of list) line(g, x0,
 // clapboard: horizontal lapped boards, each casting a line of shadow · metal: ribs and rivets ·
 // glass: a curtain wall with a dark interior, mullions and clustered reflections.
 export function wall(g, b) {
-  const { x, y, w, h, wall: c, material = 'plaster', seed = x } = b, top = y - h, joint = tone(c, -.16);
+  const { x, y, w, h, wall: c, material = 'plaster', seed = x } = b, top = y - h, joint = tone(c, -.10);
   rect(g, x, top, w, h, c);
   g.save(); g.beginPath(); g.rect(x, top, w, h - 3); g.clip();
   if (material === 'brick') for (let yy = top + 2, row = 0; yy < y - 3; yy += 3, row++) {
@@ -69,9 +69,9 @@ export function wall(g, b) {
     for (let yy = top + 1; yy < y - 3; yy += 7) {
       rect(g, x, yy, w, 2, tone(c, -.05));
       for (let xx = x + 1; xx < x + w; xx += 8) {
-        rect(g, xx, yy + 2, 7, 5, '#4a6878');
+        rect(g, xx, yy + 2, 7, 5, '#20668d');
         rect(g, xx, yy + 2, 7, 1, '#2f4652');
-        if (hash(xx * 3 + yy + seed) > .55) { line(g, xx + 3, yy + 6, xx + 6, yy + 3, '#9cc4cf'); px(g, xx + 6, yy + 2 + 1, '#cfe6ea'); }
+        if (hash(xx * 3 + yy + seed) > .55) { line(g, xx + 3, yy + 6, xx + 6, yy + 3, '#72dce7'); px(g, xx + 6, yy + 2 + 1, '#cfe6ea'); }
       }
       for (let xx = x; xx < x + w; xx += 8) rect(g, xx, yy + 2, 1, 5, tone(c, -.2));
     }
@@ -105,24 +105,34 @@ function roofTexture(g, mat, cap, x0, y0, x1, y1, slant = 0) {
 // barrel (curved metal). b.overhang adds eaves that shade the wall below them.
 export function roof(g, b, season) {
   const { x, y, w, h, wall: wc, roof: rc, roofMat = 'slate' } = b, { dx, dy } = geo(b), cap = season === 3 ? SNOW : rc,
-    kind = b.roofKind || (b.gable ? 'gable' : 'flat'), capEdge = selOut(cap, .55), wallEdge = selOut(wc, .66), textured = season !== 3;
+    kind = b.roofKind || (b.gable ? 'gable' : 'flat'), capEdge = selOut(rc, .86), textured = season !== 3;
   if (kind === 'gable' || kind === 'hip') {
     const rise = b.gable || 6, ridgeY = Math.round(y - h - dy / 2 - rise), ridgeX = Math.round(dx / 2), inset = kind === 'hip' ? Math.min(Math.round(w / 4), 8) : 0;
     poly(g, [[x + dx, y - h - dy], [x + w + dx, y - h - dy], [x + w + ridgeX - inset, ridgeY], [x + ridgeX + inset, ridgeY]], tone(cap, -.28));
-    if (kind === 'gable') poly(g, [[x + w, y - h], [x + w + ridgeX, ridgeY], [x + w + dx, y - h - dy]], tone(wc, -.26));
+    if (kind === 'gable') poly(g, [[x + w, y - h], [x + w + ridgeX, ridgeY], [x + w + dx, y - h - dy]], tone(wc, -.45));
     const near = [[x - 2, y - h + 1], [x + w + 2, y - h + 1], [x + w + ridgeX + (kind === 'hip' ? -inset : 2), ridgeY], [x + ridgeX + (kind === 'hip' ? inset : -2), ridgeY]];
     poly(g, near, cap);
     if (textured) clipTo(g, near, () => roofTexture(g, roofMat, cap, x - 2, ridgeY, x + w + dx + 3, y - h + 1, ridgeX));
     if (kind === 'hip') {
       // The right hip faces away from the light; the left one catches it.
-      poly(g, [[x + w + 2, y - h + 1], [x + w + dx + 1, y - h - dy], [x + w + ridgeX - inset, ridgeY]], tone(cap, -.3));
+      poly(g, [[x + w + 2, y - h + 1], [x + w + dx + 1, y - h - dy], [x + w + ridgeX - inset, ridgeY]], tone(cap, -.48));
       poly(g, [[x - 2, y - h + 1], [x + ridgeX + inset, ridgeY], [x + dx - 2, y - h - dy]], tone(cap, .08));
     }
+    // Wide bands of light keep the roof pitch visible at map scale.
+    clipTo(g, near, () => {
+      rect(g, x - 2, ridgeY, w + dx + 4, 5, 'rgba(255,224,154,.19)');
+      rect(g, x - 2, y - h - 3, w + dx + 4, 4, 'rgba(48,27,64,.22)');
+    });
+    const left = x + ridgeX + (kind === 'hip' ? inset : -2);
+    const right = x + w + ridgeX + (kind === 'hip' ? -inset : 2);
+    rect(g, left, ridgeY - 1, right - left + 1, 1, capEdge);
+    line(g, right, ridgeY, x + w + 2, y - h + 1, capEdge);
     // Ridge cap, eave fascia and the shadow the overhang throws on the wall.
     line(g, x + ridgeX + (kind === 'hip' ? inset : -2), ridgeY, x + w + ridgeX + (kind === 'hip' ? -inset : 2), ridgeY, tone(cap, .3));
     line(g, x + ridgeX + (kind === 'hip' ? inset : -2), ridgeY + 1, x + w + ridgeX + (kind === 'hip' ? -inset : 2), ridgeY + 1, tone(cap, -.1));
-    rect(g, x - 2, y - h + 1, w + 4, 2, tone(rc, -.48));
-    rect(g, x, y - h + 3, w, 2, SHADOW);
+    rect(g, x - 2, y - h + 1, w + 4, 2, tone(rc, -.74));
+    rect(g, x - 2, y - h + 1, w + 4, 1, tone(rc, .21));
+    rect(g, x, y - h + 3, w, 3, SHADOW);
     edges(g, [
       [x - 2, y - h + 2, x + ridgeX + (kind === 'hip' ? inset : -2), ridgeY, capEdge],
       [x + w + ridgeX + (kind === 'hip' ? -inset : 2), ridgeY, x + w + dx + (kind === 'hip' ? 1 : 0), y - h - dy, capEdge],
@@ -155,7 +165,7 @@ export function roof(g, b, season) {
       const t0 = j / teeth, t1 = (j + 1) / teeth, ox = Math.round(dx * t0), oy = Math.round(dy * t0), ox1 = Math.round(dx * t1), oy1 = Math.round(dy * t1), gh = 4;
       poly(g, [[x + ox, y - h - oy - gh], [x + w + ox, y - h - oy - gh], [x + w + ox1, y - h - oy1], [x + ox1, y - h - oy1]], cap);
       if (textured) for (let k = 3; k < w; k += 4) line(g, x + ox + k, y - h - oy - gh, x + ox1 + k, y - h - oy1, tone(cap, -.16));
-      rect(g, x + ox, y - h - oy - gh, w, gh, '#4b6b7c'); rect(g, x + ox, y - h - oy - gh, w, 1, '#9cc4cf');
+      rect(g, x + ox, y - h - oy - gh, w, gh, '#4b6b7c'); rect(g, x + ox, y - h - oy - gh, w, 1, '#72dce7');
       for (let k = 6; k < w; k += 7) rect(g, x + ox + k, y - h - oy - gh, 1, gh, tone(wc, -.2));
       poly(g, [[x + w + ox, y - h - oy], [x + w + ox, y - h - oy - gh], [x + w + ox1, y - h - oy1]], tone(wc, -.3));
       line(g, x + w + ox, y - h - oy - gh, x + w + ox1, y - h - oy1, capEdge);
@@ -176,15 +186,20 @@ export function roof(g, b, season) {
 export function drawBuildingVolume(g, b, season) {
   const { x, y, w, h, wall: wc } = b, { dx, dy } = geo(b);
   const side = [[x + w, y], [x + w, y - h], [x + w + dx, y - h - dy], [x + w + dx, y - dy]];
-  poly(g, side, tone(wc, -.32));
+  poly(g, side, tone(wc, -.49));
   clipTo(g, side, () => {
-    if (b.material !== 'glass' && b.material !== 'plaster') for (let yy = y - h - dy; yy < y; yy += 4) line(g, x + w, yy, x + w + dx, yy - dy, tone(wc, -.4));
-    if (b.material === 'glass') for (let yy = y - h - dy + 3; yy < y; yy += 7) line(g, x + w, yy, x + w + dx, yy - dy, '#2f4652');
+    if (b.material !== 'glass' && b.material !== 'plaster') for (let yy = y - h + 2; yy < y; yy += 4) line(g, x + w, yy, x + w + dx, yy - dy, tone(wc, -.54));
+    if (b.material === 'glass') for (let yy = y - h + 3; yy < y; yy += 7) line(g, x + w, yy, x + w + dx, yy - dy, '#2f4652');
     line(g, x + w, y - 2, x + w + dx, y - dy - 2, tone(wc, -.44));
   });
   wall(g, b);
-  const r = roof(g, b, season), wallEdge = selOut(wc, .66);
-  edges(g, [[x + w + dx, y - h - dy, x + w + dx, y - dy, wallEdge], [x + w + dx, y - dy, x + w, y, wallEdge], [x, y - h + 3, x, y - 1, selOut(wc, .42)]]);
+  if (h > 12) {
+    rect(g, x + 1, y - 4, w - 1, 1, tone(wc, .28));
+    rect(g, x + w - 2, y - h, 2, h - 1, SHADOW);
+    rect(g, x + w, y - h, 1, h, selOut(wc, .72));
+  }
+  const r = roof(g, b, season), wallEdge = selOut(wc, .88);
+  edges(g, [[x + w + dx, y - h - dy, x + w + dx, y - dy, wallEdge], [x + w + dx, y - dy, x + w, y, wallEdge], [x, y - h + 3, x, y - 1, selOut(wc, .82)]]);
   return r;
 }
 
@@ -195,12 +210,13 @@ export function drawBuildingVolume(g, b, season) {
 // under its head and a sill that shades the wall below it.
 export const WINDOW = { sash: [6, 7], shutter: [6, 7], tall: [5, 11], small: [4, 3], shop: [14, 8], works: [9, 5] };
 export function windowAt(g, kind, x, y, { lit = false, trim = '#efe6cf', shutter = '#5f7a66', curtain = '#c8705a', box = null, goods = null, season = 1 } = {}) {
-  const [w, h] = WINDOW[kind] || WINDOW.sash, glass = lit ? '#f0c06a' : '#3f5a68';
+  const [w, h] = WINDOW[kind] || WINDOW.sash, glass = lit ? '#f0c06a' : '#265275';
+  rect(g, x - 2, y - 2, w + 4, h + 4, '#443544');
   rect(g, x - 1, y - 1, w + 2, h + 2, trim);
   rect(g, x, y, w, h, glass);
   rect(g, x, y, w, 1, lit ? '#c4924a' : '#2b3e4a'); rect(g, x, y, 1, h, lit ? '#d4a457' : '#33495a');
   if (lit) { rect(g, x + 1, y + 1, w - 2, h - 2, '#f7d684'); rect(g, x, y + 1, 1, h - 1, curtain); rect(g, x + w - 1, y + 1, 1, h - 1, curtain); }
-  else { px(g, x + w - 2, y + 2, '#a9cfd8'); px(g, x + w - 3, y + 3, '#a9cfd8'); if (h > 4) px(g, x + w - 2, y + 3, '#6f97a6'); }
+  else { px(g, x + w - 2, y + 2, '#77e3ef'); px(g, x + w - 3, y + 3, '#77e3ef'); if (h > 4) px(g, x + w - 2, y + 3, '#6f97a6'); }
   if (kind === 'shop' && goods) for (let k = 0; k < 3; k++) { rect(g, x + 2 + k * 4, y + h - 4, 3, 3, goods[k % goods.length]); px(g, x + 3 + k * 4, y + h - 5, tone(goods[k % goods.length], .3)); }
   if (kind === 'tall') { px(g, x, y, trim); px(g, x + w - 1, y, trim); rect(g, x + 2, y - 2, 1, 1, tone(trim, -.2)); rect(g, x, y + 5, w, 1, trim); }
   else if (kind === 'works') { for (let k = 2; k < w; k += 3) rect(g, x + k, y, 1, h, trim); rect(g, x, y + 2, w, 1, trim); }
@@ -222,8 +238,8 @@ export function doorAt(g, kind, x, y, { color = '#6a5040', trim = '#efe6cf', w =
     return;
   }
   if (kind === 'double' || kind === 'glass') {
-    rect(g, x, y - h, w, h, '#3f5a68');
-    rect(g, x + Math.floor(w / 2), y - h, 1, h, trim); px(g, x + w - 3, y - h + 2, '#a9cfd8'); px(g, x + 2, y - h + 3, '#a9cfd8');
+    rect(g, x, y - h, w, h, '#265275');
+    rect(g, x + Math.floor(w / 2), y - h, 1, h, trim); px(g, x + w - 3, y - h + 2, '#77e3ef'); px(g, x + 2, y - h + 3, '#77e3ef');
     rect(g, x + Math.floor(w / 2) - 2, y - 6, 1, 2, '#d8d0b8'); rect(g, x + Math.floor(w / 2) + 2, y - 6, 1, 2, '#d8d0b8');
     return;
   }
@@ -345,4 +361,47 @@ export function smoke(g, x, y, now, seed = 0) {
 export function chimney(g, x, y, c, h = 8) {
   rect(g, x, y - h, 4, h, c); rect(g, x, y - h, 1, h, tone(c, .2)); rect(g, x + 3, y - h, 1, h, selOut(c, .5));
   rect(g, x - 1, y - h - 1, 6, 2, tone(c, -.1)); rect(g, x - 1, y - h - 1, 6, 1, tone(c, .15)); rect(g, x + 1, y - h - 1, 2, 1, '#2e2a28');
+}
+
+// Clusters of leaves break up the straight edges of the plots. The same
+// seasonal colours carry from the street hedges to the trees behind them.
+const foliage = [
+  ['#21574b', '#3b9254', '#83cb55', '#c6e96a'],
+  ['#154747', '#267654', '#54a844', '#9ad84c'],
+  ['#78353c', '#ba4a32', '#ed8135', '#ffbf4c'],
+  ['#43586a', '#537a81', '#adc6d1', '#f6fcff'],
+];
+export function hedge(g, x, y, w, season, seed) {
+  const [dark, low, mid, hi] = foliage[season];
+  rect(g, x, y - 4, w, 5, dark);
+  for (let k = 0; k < w; k += 6) {
+    const h = 4 + Math.floor(hash(k + seed * 19) * 3), span = Math.min(6, w - k);
+    rect(g, x + k, y - h, span, h - 1, low);
+    rect(g, x + k, y - h, span, 2, mid);
+    if (span >= 4) rect(g, x + k + 1, y - h - 1, 3, 1, hi);
+  }
+}
+export function gardenTree(g, x, y, season, seed) {
+  const [dark, low, mid, hi] = foliage[season];
+  ellipse(g, x + 3, y, 11, 3, SHADOW);
+  rect(g, x - 2, y - 16, 5, 16, '#452f3a');
+  rect(g, x - 1, y - 15, 2, 14, '#ae6541');
+  const crown = y - 17 - Math.floor(hash(seed * 17) * 6);
+  const clumps = [
+    [[0, 2, 10], [-6, 1, 6], [6, 0, 6], [0, -6, 8]],
+    [[0, 2, 8], [2, -4, 7], [-1, -10, 6]],
+    [[0, 3, 9], [5, -2, 7], [-5, -3, 7]],
+  ][seed % 3];
+  for (const [dx, dy, r] of clumps) ellipse(g, x + dx, crown + dy, r, r, dark);
+  for (const [dx, dy, r] of clumps) {
+    const cx = x + dx, cy = crown + dy;
+    ellipse(g, cx, cy - 1, r - 1, r - 2, low);
+    ellipse(g, cx - 1, cy - 3, r - 2, r - 3, mid);
+    ellipse(g, cx - 3, cy - r + 2, 3, 2, hi);
+    rect(g, cx + 1, cy - r + 2, 2, 1, hi);
+    if (season === 0) {
+      rect(g, cx + 2, cy - 2, 3, 3, '#ff8094');
+      rect(g, cx + 1, cy - 3, 2, 2, '#fff3db');
+    }
+  }
 }

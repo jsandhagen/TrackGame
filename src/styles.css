@@ -5780,3 +5780,25 @@ dialog.item-fx::backdrop { background: radial-gradient(circle at 50% 45%, #0b1a1
   .decide > .rhythm-line { margin: 3px 0; padding: 3px 8px; font-size: 11px; }
   .decide > .scoring-target { margin: 4px 0; padding-block: 3px; }
 }
+
+.decide > .mascot-advice {
+  order: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 4px 0;
+  padding: 3px 8px;
+  color: #224b39;
+  background: #e4f2cc;
+  border-left: 4px solid #46854b;
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+.mascot-advice canvas { flex: none; width: 26px; height: 32px; image-rendering: pixelated; }
+.mascot-advice b { margin-right: 4px; }
+@media (max-height: 400px) {
+  /* When the crowd control is open, keep all three calls in reach. */
+  .decide:has(.roar-call) > .mascot-advice { order: 2; }
+  .decide:has(.roar-call) > .tactics { order: 1; }
+}

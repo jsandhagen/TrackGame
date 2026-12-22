@@ -1,3 +1,4 @@
+import { gardenTree, hedge } from './architecture.js';
 import { rect, poly, ellipse, line, shade, hash, px, tone } from "./pixel.js";
 import { text } from "./font.js";
 
@@ -144,27 +145,38 @@ export function lockedPlot(g, x, y, label, season = 1) {
     rect(g, tx, ty, 1, 2, rough);
     px(g, tx + 1, ty, shade(rough, 0.2));
   }
+  // Until the plot unlocks the back of the lot is a little woodland.
+  const seed = x + y, left = hash(seed) < .5;
+  hedge(g, x + 7, b - 24, 90, season, seed);
+  for (const dx of (left ? [14, 39, 77] : [26, 60, 85])) {
+    const ground = b - 23 + Math.round(hash(seed + dx) * 7);
+    gardenTree(g, x + dx, ground, season, seed + dx);
+  }
   bush(g, x + 20, b - 12, season);
   bush(g, x + 84, b - 4, season);
   for (const [px_, py] of [[x + 10, b - 26], [x + 94, b - 26], [x + 10, b + 2], [x + 94, b + 2]]) rect(g, px_, py - 4, 1, 5, "#a08060");
-  const w = label.length * 6 + 6;
-  rect(g, x + 52, b - 10, 1, 10, "#7a5a3a");
-  rect(g, x + 52 - w / 2 - 1, b - 22, w + 2, 12, "#7a5a3a");
-  rect(g, x + 52 - w / 2, b - 21, w, 10, "#e8d8b0");
-  text(g, label, x + 52, b - 20, { color: "#7a5a3a", outline: null, align: "center" });
+  const w = label.length * 6 + 8, leftEdge = x + 52 - w / 2;
+  for (const dx of [5, w - 8]) {
+    rect(g, leftEdge + dx, b - 14, 3, 14, '#573c38');
+    rect(g, leftEdge + dx, b - 14, 1, 14, '#b47b47');
+  }
+  rect(g, leftEdge - 1, b - 20, w + 2, 14, '#422f38');
+  rect(g, leftEdge, b - 19, w, 11, '#f6d298');
+  rect(g, leftEdge, b - 19, w, 1, '#fff6d5');
+  text(g, label, x + 52, b - 17, { color: '#5e3933', outline: null, align: 'center' });
 }
-export function emptyPlot(g, x, y, highlight = false) {
-  const b = y + 52;
-  pad(g, x + 10, b - 26, 84, 28, highlight ? "#9cbc78" : "#86a866");
-  g.fillStyle = "#b8cc98";
-  for (let i = 0; i < 84; i += 4) {
-    g.fillRect(x + 10 + i, b - 26, 2, 1);
-    g.fillRect(x + 10 + i, b + 1, 2, 1);
+export function emptyPlot(g, x, y, season = 1) {
+  const b = y + 52, grass = ['#81b25c', '#72a653', '#ad9954', '#bdcdd4'][season];
+  const left = hash(x + y) > .5;
+  gardenTree(g, x + (left ? 15 : 89), b - 23, season, x + y);
+  pad(g, x + 12, b - 25, 80, 27, grass);
+  const paint = '#fff2cb';
+  for (const dx of [12, 86]) for (const dy of [-25, 0]) {
+    rect(g, x + dx, b + dy, 6, 2, paint);
+    rect(g, x + dx + (dx === 12 ? 0 : 4), b + (dy === 0 ? -4 : dy), 2, 6, paint);
   }
-  for (let j = 0; j < 28; j += 4) {
-    g.fillRect(x + 10, b - 26 + j, 1, 2);
-    g.fillRect(x + 93, b - 26 + j, 1, 2);
-  }
-  rect(g, x + 50, b - 16, 5, 1, "#d8e4c0");
-  rect(g, x + 52, b - 18, 1, 5, "#d8e4c0");
+  ellipse(g, x + 52, b - 10, 10, 9, '#335845');
+  ellipse(g, x + 52, b - 12, 10, 9, '#408356');
+  rect(g, x + 46, b - 14, 12, 4, paint);
+  rect(g, x + 50, b - 18, 4, 12, paint);
 }

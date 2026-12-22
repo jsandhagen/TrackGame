@@ -5,14 +5,15 @@ import { facilityLife } from "./facility-life.js";
 // A building's picture for the Build window: the same art, grounds and people as on the map, cropped
 // to the plot, so what you buy is what goes up. The still part is painted once per look.
 export const CARD_W = 112,
-  CARD_H = 84;
+  CARD_H = 84,
+  CARD_BASELINE = 64;
 const LAWN = ["#8cbc62", "#7cae58", "#a8a658", "#dfe6e0"],
   stills = new Map();
 function still(type, level, season, colors) {
   const key = [type, level, season, colors.primary, colors.secondary].join(":");
   if (stills.has(key)) return stills.get(key);
   // Plot 0 stands in for every plot; the crop leaves the pavement along the foot.
-  const m = facilityModel(type, level, 0), c = canvas(CARD_W, CARD_H), g = c.getContext("2d"), oy = m.b - 64, pave = m.gate[1] + 1 - oy;
+  const m = facilityModel(type, level, 0), c = canvas(CARD_W, CARD_H), g = c.getContext("2d"), oy = m.b - CARD_BASELINE, pave = m.gate[1] + 1 - oy;
   rect(g, 0, 0, CARD_W, CARD_H, LAWN[season]);
   rect(g, 0, pave, CARD_W, CARD_H - pave, season === 3 ? "#e2ded8" : "#d8c8a4");
   rect(g, 0, pave, CARD_W, 1, season === 3 ? "#f4f2ee" : "#ece0c2");

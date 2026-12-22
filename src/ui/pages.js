@@ -36,6 +36,8 @@ import {
   showStat,
   gradeOf,
   CUSTOMISE,
+  MASCOTS,
+  styleOf,
   CUSTOM_IDS,
   SHORTS_COLORS,
   trackColorOf,
@@ -1517,6 +1519,53 @@ function decideStandings(s, a) {
   const note = board.standard != null ? `Standard ${mark(board.standard)}` : board.cut != null ? `Final cut: top ${board.cut}${board.cutMark != null ? " · " + mark(board.cutMark) : ""}` : "";
   return `<ol class="decide-standings">${shown.map(line).join("")}</ol>${note ? `<p class="hint decide-note">${note}</p>` : ""}`;
 }
+// Dares can pull in a different direction from the team-points suggestion.
+// Read only the current decision, never a result waiting to land.
+function dareTip(s, view, rhythm, target) {
+  const m = s.match, d = m.dare;
+  if (!d || m.phase !== "decide" || (d.event && d.event !== EVENT_IDS[m.eventIndex])) return "";
+  const progress = G.dareProgress(s);
+  if (!progress || progress.done || progress.failed) return "";
+  const marks = m.homeMarks[m.eventIndex], left = m.attempts - marks.length;
+  const banked = marks.some(v => v != null), best = Math.max(0, ...marks);
+  switch (d.id) {
+    case "daredevil": {
+      const need = progress.of - progress.n;
+      const setup = left > 1 && !rhythm && !banked && !view.sig && !view.roar;
+      return setup ? "Bank it cleanly to halve the foul risk on your next All out."
+        : `${need} clean All out ${need === 1 ? "throw" : "throws"} left.${!banked && left === 1 ? " No mark yet, so a foul is costly." : ""}`;
+    }
+    case "clean":
+      return "One foul ends Clean hands. Check the risks before chasing distance.";
+    case "lastgasp":
+      if (left === 2) return banked ? "Bank it to set up a stronger final attempt." : "Get a mark now so you can beat it on the final throw.";
+      if (left === 1 && banked) return `Beat ${best.toFixed(2)} m on this throw for Best till last.`;
+      break;
+    case "roof":
+      if (!G.roarReady(s)) return "";
+      if (view.roar) return "Move up a place on this throw to win Raise the roof.";
+      return target?.mark != null ? "Call the Roar and move up a place for the dare." : "";
+    case "distance":
+      return banked ? `Another ${(d.metres - best).toFixed(2)} m hits the dare target.` : `A legal ${d.metres.toFixed(2)} m wins this dare.`;
+    case "sweep":
+      return `${progress.n} of ${progress.of} podium spots held. Only the final standings count.`;
+    case "house":
+    case "own": {
+      const field = m.fields[m.eventIndex];
+      const away = Math.max(0, ...field.away.flatMap(e => e.marks));
+      const home = Math.max(0, ...field.home.flatMap(e => e.marks));
+      if (away > 0 && away >= home) return `Beat ${away.toFixed(2)} m to take the event lead.`;
+      break;
+    }
+  }
+  return "";
+}
+
+function mascotAdvice(s, tip) {
+  const id = styleOf(s).mascot;
+  return `<p class="mascot-advice"><canvas width="34" height="42" data-mascot="${esc(id)}" aria-hidden="true"></canvas><span><b>${esc(MASCOTS[id])} · ${esc(G.DARES[s.match.dare.id].name)}</b> ${esc(tip)}</span></p>`;
+}
+
 export function decide(s, view) {
   const m = s.match,
     a = G.homeAthlete(s),
@@ -1525,19 +1574,24 @@ export function decide(s, view) {
     rhythm = G.throwPreview(s, "balanced").rhythm;
   if (view.meter)
     return `<div class="meter-panel"><span class="eyebrow">RELEASE ON THE GOLD</span><div class="meter"><span class="zone good"></span><span class="zone perfect" style="--w:${G.effects(s, a).perfect ? 22 : 14}%"></span><span id="needle"></span></div>${btn("Release!", "release")}<small>Tap Release, or press Space.</small></div>`;
-  return `<div class="decide ${m.last?.clutch ? "clutch" : ""}">${G.firstMeet(s) && m.eventIndex === 0 && !m.homeMarks[0].length ? '<p class="hint">Your call: Bank it is safest. Controlled balances distance and risk. All out chases distance with more foul risk.</p>' : ""}<p>${m.last?.clutch ? ico("bolt") + " <b>Clutch moment.</b> " : ""}<b>${esc(a.name)}</b> · PB ${pbMark(a,EVENT_IDS[m.eventIndex])}. ${chip("Suggested: " + TACTICS[m.last?.recommended || "balanced"].name, "#88b0d0")}</p>
-    <p class="scoring-target">${esc(targetText(G.fieldTarget(s)))}</p>
+  const target = G.fieldTarget(s), tip = dareTip(s, view, rhythm, target);
+  const marks = m.homeMarks[m.eventIndex], banked = marks.some(x => x != null);
+  const last = marks.length + 1 === m.attempts;
+  return `<div class="decide ${m.last?.clutch ? "clutch" : ""}">${G.firstMeet(s) && m.eventIndex === 0 && !m.homeMarks[0].length ? '<p class="hint">Your call: Bank it is safest. Controlled balances distance and risk. All out chases distance with more foul risk.</p>' : ""}<p>${m.last?.clutch ? ico("bolt") + " <b>Clutch moment.</b> " : ""}<b>${esc(a.name)}</b> · PB ${pbMark(a,EVENT_IDS[m.eventIndex])}. ${chip((tip ? "For points · " : "Suggested: ") + TACTICS[m.last?.recommended || "balanced"].name, "#88b0d0")}</p>
+    <p class="scoring-target">${esc(targetText(target))}</p>
     ${windLine(m.wind, m.windSpeed ?? 2, EVENT_IDS[m.eventIndex], G.masteryOf(a, EVENT_IDS[m.eventIndex]))}
     ${decideStandings(s, a)}
+    ${tip ? mascotAdvice(s, tip) : ""}
     ${rhythm ? `<p class="rhythm-line">${ico("spark")} <b>In rhythm!</b> That banked mark set this one up: further, and half the foul risk.</p>` : ""}
     ${ready ? `<button class="roar-call ${view.roar ? "on" : ""}" data-act="roar" aria-pressed="${!!view.roar}">${ico("megaphone")}<span><strong>${view.roar ? "The crowd is on its feet!" : "Call for the Crowd Roar"}</strong><small>${view.roar ? "Now pick how to throw it" : "+2.5% distance, half the foul risk"}</small></span></button>` : ""}
     <div class="tactics ${view.roar && ready ? "roaring" : ""}">${Object.entries(TACTICS)
       .map(([id, t]) => {
         const p = G.throwPreview(s, id, "good", view.sig, view.roar);
-        return `<button class="tactic t-${id}" data-act="tactic" data-value="${id}" title="${esc(t.desc)}"><strong>${t.name}</strong><small>${esc(t.desc)}</small><em>${Math.round(p.foul * 100)}% foul risk</em>${m.roar != null && !(view.roar && ready) ? `<em class="builds">${ico("megaphone")} +${Math.round(G.ROAR_GAIN[id] * G.roarCrowd(s))}</em>` : ""}</button>`;
+        const desc = id === "safe" && (last || m.roar == null) ? "Lower risk, shorter range" : t.desc;
+        return `<button class="tactic t-${id}" data-act="tactic" data-value="${id}" title="${esc(desc)}"><strong>${t.name}</strong><small>${esc(desc)}</small><em>${Math.round(p.foul * 100)}% foul risk</em>${m.roar != null && !ready ? `<em class="builds">${ico("megaphone")} +${Math.round(G.ROAR_GAIN[id] * G.roarCrowd(s))}</em>` : ""}</button>`;
       })
       .join("")}</div>
-    <p class="hint">${m.homeMarks[m.eventIndex].some((x) => x != null) ? "A mark is banked, so a foul now only costs this throw." : "No mark yet: a foul here could cost the event."} Distance is revealed when the throw lands.</p>
+    ${tip ? "" : `<p class="hint">${banked ? "Your best mark stands even if you foul." : "No mark yet. A foul here could cost the event."} Distance is revealed when the throw lands.</p>`}
     <div class="decide-speed"><span>Watch this throw at</span><span class="seg" role="group" aria-label="Speed for this throw">${speedButtons(view.throwSpeed || view.meetSpeed || s.settings.meetSpeed || 1, "throw-speed")}</span></div>
     ${G.effects(s, a).sig ? `<label class="toggle sig"><input type="checkbox" data-change="sig" ${view.sig ? "checked" : ""} ${sigReady ? "" : "disabled"}> Use signature skill${sigReady ? "" : " (already used)"}</label>` : ""}</div>`;
 }

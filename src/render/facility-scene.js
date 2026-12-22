@@ -1,10 +1,12 @@
+import { parkGround, parkPlanting } from './park.js';
+import { landmark } from './landmarks.js';
 import { rect, poly, line, ellipse, hash, px, tone, selOut, CAST } from './pixel.js';
 import { text, measure } from './font.js';
 import { tree, bench, bush, lamp } from './buildings.js';
 import { figure } from './sprites.js';
 import { LOTS, baseOf, streetOf, parcelBounds } from './campus-layout.js';
 import { withinGround, surface } from './terrain.js';
-import { DX, DY, SHADOW, geo, drawBuildingVolume, windowAt, WINDOW, doorAt, steps, crate, barrel, woodpile, laundry, bike, aboard,
+import { gardenTree, hedge, DX, DY, SHADOW, geo, drawBuildingVolume, windowAt, WINDOW, doorAt, steps, crate, barrel, woodpile, laundry, bike, aboard,
   noticeboard, lumber, rack, kettlebells, chair, wateringCan, cylinders, dish, antenna, vine, flowerbed, smoke, chimney, lantern } from './architecture.js';
 export { drawBuildingVolume } from './architecture.js';
 
@@ -19,20 +21,20 @@ export { drawBuildingVolume } from './architecture.js';
 // Upgrades change the building, not just a number: level 2 and 3 add wings, towers, dormers,
 // porches, pergolas and roof plant particular to each type.
 const T = {
-  club:      { label: 'CLUB', family: 'civic', main: { dx: 22, w: 60, h: 27, d: 28, wall: '#e5d4b5', roof: '#a95139', material: 'stone', roofKind: 'gable', gable: 9, roofMat: 'tile' }, window: 'tall', door: 'double' },
-  library:   { label: 'BOOKS', family: 'civic', main: { dx: 20, w: 62, h: 27, d: 28, wall: '#aa6551', roof: '#4f5866', material: 'brick', roofKind: 'hip', gable: 8, roofMat: 'slate' }, window: 'tall', door: 'double', lit: .55 },
-  cafe:      { label: 'CAFE', family: 'commercial', main: { dx: 12, w: 46, h: 23, d: 26, wall: '#ecd8b6', roof: '#a85a3e', material: 'plaster', roofKind: 'gable', gable: 7, roofMat: 'tile' }, window: 'shop', door: 'glass', lit: .8 },
-  shop:      { label: 'KIT', family: 'commercial', main: { dx: 16, w: 52, h: 23, d: 25, wall: '#dce4dc', roof: '#6a7478', material: 'plaster', roofKind: 'flat' }, window: 'shop', door: 'glass', lit: .3 },
-  gym:       { label: 'GYM', family: 'industrial', main: { dx: 10, w: 60, h: 24, d: 28, wall: '#bd7552', roof: '#7d8a90', material: 'brick', roofKind: 'saw', teeth: 3 }, window: 'works', door: 'roller' },
-  workshop:  { label: 'KIT WORKS', family: 'industrial', main: { dx: 12, w: 60, h: 24, d: 28, wall: '#9a7452', roof: '#6a5648', material: 'timber', roofKind: 'gable', gable: 6, roofMat: 'shingle' }, window: 'works', door: 'roller' },
-  indoor:    { label: 'THROWS HALL', family: 'industrial', main: { dx: 8, w: 78, h: 24, d: 28, wall: '#a9c1cc', roof: '#5d7f90', material: 'metal', roofKind: 'barrel', crown: 8 }, window: 'works', door: 'roller' },
-  testing:   { label: 'TESTING', family: 'industrial', main: { dx: 12, w: 58, h: 25, d: 28, wall: '#c5d9d5', roof: '#4f7f7e', material: 'metal', roofKind: 'flat' }, window: 'works', door: 'roller' },
-  lab:       { label: 'LAB', family: 'science', main: { dx: 14, w: 56, h: 24, d: 28, wall: '#dbe5e9', roof: '#8a9aa4', material: 'plaster', roofKind: 'flat' }, window: 'sash', door: 'glass' },
-  institute: { label: 'SCIENCE', family: 'science', main: { dx: 12, w: 66, h: 30, d: 28, wall: '#cddce4', roof: '#5d7788', material: 'glass', roofKind: 'flat' }, window: null, door: 'glass' },
-  dorm:      { label: 'DORMS', family: 'home', main: { dx: 14, w: 58, h: 29, d: 26, wall: '#c18c6a', roof: '#8c4f3c', material: 'brick', roofKind: 'gable', gable: 8, roofMat: 'tile' }, window: 'shutter', door: 'panel', rows: 2, lit: .35 },
-  scout:     { label: 'SCOUT', family: 'home', main: { dx: 14, w: 46, h: 23, d: 24, wall: '#d4cfab', roof: '#65754b', material: 'stone', roofKind: 'hip', gable: 6, roofMat: 'shingle' }, window: 'sash', door: 'panel', lit: .2 },
-  lodge:     { label: 'COACH', family: 'home', main: { dx: 18, w: 56, h: 24, d: 28, wall: '#ae906c', roof: '#5e4c3c', material: 'clapboard', roofKind: 'gable', gable: 9, roofMat: 'shingle' }, window: 'shutter', door: 'panel', lit: .7 },
-  spa:       { label: 'SPA', family: 'home', main: { dx: 14, w: 44, h: 23, d: 26, wall: '#d7e5df', roof: '#4e8b86', material: 'plaster', roofKind: 'hip', gable: 7, roofMat: 'slate' }, window: 'sash', door: 'glass' },
+  club:      { label: 'CLUB', family: 'civic', main: { dx: 22, w: 60, h: 27, d: 28, wall: '#ffdfa0', roof: '#d14b33', material: 'stone', roofKind: 'gable', gable: 9, roofMat: 'tile' }, window: 'tall', door: 'double' },
+  library:   { label: 'BOOKS', family: 'civic', main: { dx: 20, w: 62, h: 27, d: 28, wall: '#c35a43', roof: '#36467a', material: 'brick', roofKind: 'hip', gable: 12, roofMat: 'slate' }, window: 'tall', door: 'double', lit: .55 },
+  cafe:      { label: 'CAFE', family: 'commercial', main: { dx: 12, w: 46, h: 23, d: 26, wall: '#ffdb96', roof: '#d94540', material: 'plaster', roofKind: 'gable', gable: 10, roofMat: 'tile' }, window: 'shop', door: 'glass', lit: .8 },
+  shop:      { label: 'KIT', family: 'commercial', main: { dx: 16, w: 52, h: 23, d: 25, wall: '#61bfc0', roof: '#305580', material: 'plaster', roofKind: 'flat' }, window: 'shop', door: 'glass', lit: .3 },
+  gym:       { label: 'GYM', family: 'industrial', main: { dx: 10, w: 60, h: 24, d: 28, wall: '#da6940', roof: '#35557a', material: 'brick', roofKind: 'saw', teeth: 3 }, window: 'works', door: 'roller' },
+  workshop:  { label: 'KIT WORKS', family: 'industrial', main: { dx: 12, w: 60, h: 24, d: 28, wall: '#c48449', roof: '#3c5263', material: 'timber', roofKind: 'gable', gable: 9, roofMat: 'shingle' }, window: 'works', door: 'roller' },
+  indoor:    { label: 'THROWS HALL', family: 'industrial', main: { dx: 8, w: 78, h: 24, d: 28, wall: '#7cb7d7', roof: '#3763ac', material: 'metal', roofKind: 'barrel', crown: 8 }, window: 'works', door: 'roller' },
+  testing:   { label: 'TESTING', family: 'industrial', main: { dx: 12, w: 58, h: 25, d: 28, wall: '#f6b744', roof: '#4a506c', material: 'metal', roofKind: 'flat' }, window: 'works', door: 'roller' },
+  lab:       { label: 'LAB', family: 'science', main: { dx: 14, w: 56, h: 24, d: 28, wall: '#ddf6ef', roof: '#3386ae', material: 'plaster', roofKind: 'flat' }, window: 'sash', door: 'glass' },
+  institute: { label: 'SCIENCE', family: 'science', main: { dx: 12, w: 66, h: 30, d: 28, wall: '#9ae0ef', roof: '#195688', material: 'glass', roofKind: 'flat' }, window: null, door: 'glass' },
+  dorm:      { label: 'DORMS', family: 'home', main: { dx: 10, w: 66, h: 29, d: 26, wall: '#e38558', roof: '#994054', material: 'brick', roofKind: 'gable', gable: 10, roofMat: 'tile' }, window: 'shutter', door: 'panel', rows: 2, lit: .35 },
+  scout:     { label: 'SCOUT', family: 'home', main: { dx: 14, w: 46, h: 23, d: 24, wall: '#ffcd72', roof: '#197664', material: 'stone', roofKind: 'hip', gable: 10, roofMat: 'shingle' }, window: 'sash', door: 'panel', lit: .2 },
+  lodge:     { label: 'COACH', family: 'home', main: { dx: 18, w: 56, h: 24, d: 28, wall: '#dd9552', roof: '#275755', material: 'clapboard', roofKind: 'gable', gable: 14, roofMat: 'shingle' }, window: 'shutter', door: 'panel', lit: .7 },
+  spa:       { label: 'SPA', family: 'home', main: { dx: 14, w: 44, h: 23, d: 26, wall: '#fff0cf', roof: '#169f9d', material: 'plaster', roofKind: 'hip', gable: 11, roofMat: 'slate' }, window: 'sash', door: 'glass' },
 };
 // Extra volumes by level, placed so every one fits its parcel (see tests/neighbourhood.test.js).
 // Wings that sit beside the main building's lit side are drawn first, so the main volume
@@ -88,6 +90,7 @@ export function projectedFootprint(block) {
 // industrial ones, paving and a terrace at shops, and only a path and doorstep at homes.
 export function drawFacilityGround(g, m, season) {
   withinGround(g, m.bounds, () => {
+    if (!m.main) return parkGround(g, m, season);
     const paving = season === 3 ? '#dfe4df' : '#c7bba0', gravel = season === 3 ? '#e2e4de' : '#b9b19c', fam = m.family;
     for (const b of m.blocks) {
       const f = projectedFootprint(b);
@@ -109,7 +112,6 @@ export function drawFacilityGround(g, m, season) {
     surface(g, Math.min(ex, gx) - 4, joint, Math.abs(ex - gx) + 8, 8, path, mat, m.index);
     surface(g, gx - 4, joint, 8, gy - joint + 1, path, mat, m.index);
     if (m.type === 'cafe') surface(g, m.x + 70, m.b - 14, 32, 22, paving, 'paving', m.index);
-    if (m.type === 'garden' || m.type === 'fountain' || m.type === 'statue') surface(g, m.x + 12, m.b - 26, 86, 30, paving, 'paving', m.index);
   });
 }
 
@@ -129,24 +131,27 @@ function doorPlan(m, spec, main) {
   return { x: main.x + Math.round(main.w / 2) - Math.round(w / 2), w };
 }
 function signRect(m, spec, main) {
-  const w = measure(main.label) + 4, rows = spec.rows || 1;
+  const w = measure(main.label) + 6, rows = spec.rows || 1;
   const x = centred(m) || m.family === 'commercial' ? Math.round(main.x + main.w / 2 - w / 2) : main.x + 5;
-  return { x, y: rows === 2 ? main.y - 28 : main.y - main.h + 3, w, h: 10 };
+  return { x, y: rows === 2 ? main.y - 28 : main.y - main.h + 2, w, h: 10 };
 }
 // The nameboard takes each family's form and upgrades from plain, to framed, to club colours.
 function nameboard(g, m, spec, main, colors) {
   const { L, family } = m, { x, y, w } = signRect(m, spec, main),
-    plate = L >= 3 ? colors.primary : family === 'civic' ? tone(main.wall, .25) : family === 'commercial' ? '#3f4a44' : family === 'industrial' ? tone(main.wall, -.42) : family === 'science' ? '#2f3d48' : '#7a5a3e';
+    plate = m.type === 'club' ? colors.primary : family === 'industrial' ? '#283350'
+      : family === 'science' ? '#123e62' : family === 'commercial' ? '#82333b' : tone(main.roof, -.52);
+  rect(g, x - 1, y - 1, w + 2, 11, '#302838');
+  rect(g, x + 1, y + 10, w + 1, 1, SHADOW);
+  if (L >= 3) for (const sx of [x, x + w - 2]) rect(g, sx, y + 10, 2, 2, colors.secondary);
   rect(g, x, y, w, 9, plate);
   if (L >= 2) { rect(g, x, y, w, 1, tone(plate, .28)); rect(g, x, y + 8, w, 1, selOut(plate, .45)); rect(g, x + w - 1, y, 1, 9, selOut(plate, .4)); }
-  rect(g, x + 1, y + 9, w - 1, 1, SHADOW);
-  text(g, main.label, x + 2, y + 1, { color: ink(plate), outline: null });
+  text(g, main.label, x + 3, y + 1, { color: ink(plate), outline: null });
 }
 function windowSlots(m, spec, main, door) {
   const kind = spec.window, [ww] = WINDOW[kind], wide = kind === 'shutter' ? 4 : 0, gap = kind === 'shutter' ? 10 : 7, out = [];
   const fits = xx => xx - wide >= main.x + 3 && xx + ww + wide <= main.x + main.w - 3;
   if (centred(m)) {
-    const margin = m.family === 'civic' ? (m.L >= 3 ? 11 : 8) : 7;
+    const margin = m.family === 'civic' ? (m.L >= 3 ? 11 : 8) : m.type === 'dorm' ? 13 : 7;
     for (let k = 0; ; k++) {
       const left = door.x - margin - ww - wide - k * (ww + gap), right = door.x + door.w + margin + wide + k * (ww + gap);
       if (!fits(left) || !fits(right)) break;
@@ -211,7 +216,7 @@ function entrance(g, m, spec, main, colors, door) {
 const DETAILS = {
   club: {
     front(g, c) {
-      const { m, main, season, colors, now } = c, fx = m.L >= 2 ? m.x + 100 : m.x + 9, fy = m.b - 2, tip = fy - 24, wave = Math.round(Math.sin(now / 350 + m.index));
+      const { m, season, colors, now } = c, fx = m.L >= 2 ? m.x + 100 : m.x + 9, fy = m.b - 2, tip = fy - 24, wave = Math.round(Math.sin(now / 350 + m.index));
       rect(g, fx, tip, 1, 24, '#87958b'); rect(g, fx - 1, fy, 3, 1, '#6a7470');
       poly(g, [[fx + 1, tip], [fx + 11, tip + 3 + wave], [fx + 1, tip + 7]], colors.primary); rect(g, fx + 2, tip + 3, 6, 1, colors.secondary);
       // Clipped bay trees in tubs flank the portico.
@@ -219,15 +224,6 @@ const DETAILS = {
       for (const tx of [mid - 22, mid + 19]) { rect(g, tx, m.b + 1, 4, 3, '#8a6a4a'); rect(g, tx, m.b + 1, 4, 1, tone('#8a6a4a', .25)); ellipse(g, tx + 2, m.b - 2, 3, 3, ['#5f8f4a', '#4d8445', '#8a7a40', '#dfe6e0'][season]); px(g, tx + 1, m.b - 4, tone('#5f8f4a', .3)); }
       noticeboard(g, m.L >= 2 ? m.x + 86 : m.x + 96, m.b + 6, colors.primary);
       if (m.L >= 3) { flowerbed(g, mid - 26, m.b + 10, 14, season, 3); flowerbed(g, mid + 13, m.b + 10, 14, season, 5); }
-    },
-    roof(g, c) {
-      const { main, m, colors, season } = c;
-      if (m.L < 3) return;
-      // A clock turret astride the ridge, over the door: the civic emblem.
-      const { dx, dy } = geo(main), ridgeY = Math.round(main.y - main.h - dy / 2 - main.gable), cx = c.door.x + Math.round(c.door.w / 2) + Math.round(dx / 2) - 5;
-      drawBuildingVolume(g, { x: cx, y: ridgeY + 3, w: 10, h: 11, d: 8, wall: main.wall, roof: main.roof, material: 'plaster', roofKind: 'hip', gable: 5, roofMat: 'tile' }, season);
-      ellipse(g, cx + 5, ridgeY - 3, 3, 3, '#fffaf0'); px(g, cx + 5, ridgeY - 5, '#2a2420'); px(g, cx + 5, ridgeY - 4, '#2a2420'); px(g, cx + 6, ridgeY - 3, '#2a2420');
-      px(g, cx + 5, ridgeY - 6, colors.primary);
     },
   },
   library: {
@@ -242,10 +238,10 @@ const DETAILS = {
   },
   cafe: {
     facade(g, c) {
-      const { main, colors } = c;
+      const { main } = c;
       // A striped awning across the shopfront, over the door and display window.
-      for (let xx = main.x - 1; xx < main.x + main.w + 1; xx += 4) rect(g, xx, main.y - 15, Math.min(4, main.x + main.w + 1 - xx), 3, Math.floor((xx - main.x + 1) / 4) % 2 ? colors.primary : '#f2e5c6');
-      for (let xx = main.x - 1; xx < main.x + main.w + 1; xx += 4) rect(g, xx + 1, main.y - 12, 2, 1, Math.floor((xx - main.x + 1) / 4) % 2 ? colors.primary : '#f2e5c6');
+      for (let xx = main.x - 1; xx < main.x + main.w + 1; xx += 4) rect(g, xx, main.y - 15, Math.min(4, main.x + main.w + 1 - xx), 3, Math.floor((xx - main.x + 1) / 4) % 2 ? '#e23f40' : '#fff2cd');
+      for (let xx = main.x - 1; xx < main.x + main.w + 1; xx += 4) rect(g, xx + 1, main.y - 12, 2, 1, Math.floor((xx - main.x + 1) / 4) % 2 ? '#e23f40' : '#fff2cd');
       rect(g, main.x, main.y - 11, main.w, 1, SHADOW);
     },
     front(g, c) {
@@ -264,7 +260,6 @@ const DETAILS = {
       for (let n = 0; n < 2; n++) { const p = (now / 1800 + n / 2) % 1; px(g, main.x + 31 + Math.sin(now / 500 + n) * 2, main.y - main.h - 16 - p * 10, `rgba(235,239,227,${.6 * (1 - p)})`); }
       flowerbed(g, main.x + main.w - 14, m.b + 2, 12, season, 2);
     },
-    roof(g, c) { chimney(g, c.main.x + 30, c.main.y - c.main.h - 4, '#a07a62', 7); },
   },
   shop: {
     facade(g, c) {
@@ -279,12 +274,13 @@ const DETAILS = {
       aboard(g, c.door.x + c.door.w + 2, m.b + 9);
     },
     roof(g, c) {
-      const { main, m, colors } = c;
-      if (m.L < 3) return;
+      const { main, colors } = c;
       // The club shirt, larger than life, mounted on the middle of the roof.
       const { dx, dy } = geo(main), sx = main.x + Math.round(main.w / 2) + Math.round(dx / 2) - 8, base = main.y - main.h - Math.round(dy / 2);
       rect(g, sx + 4, base - 4, 1, 4, '#5a5e60'); rect(g, sx + 11, base - 4, 1, 4, '#5a5e60');
       const p = colors.primary, top = base - 18;
+      rect(g, sx + 2, top, 12, 16, '#26253c');
+      for (const dx of [-1, 12]) rect(g, sx + dx, top + 3, 5, 6, '#26253c');
       // Body, sleeves angled out from the shoulders, a V neck and a hoop in the second colour.
       rect(g, sx + 3, top + 1, 10, 13, p);
       poly(g, [[sx + 3, top + 1], [sx - 1, top + 5], [sx + 1, top + 8], [sx + 3, top + 6]], p);
@@ -315,9 +311,9 @@ const DETAILS = {
       }
     },
     roof(g, c) {
-      const { main, now, m } = c, cy = main.y - main.h - 6;
-      chimney(g, main.x + main.w - 14, cy, '#6a6a66', 9); smoke(g, main.x + main.w - 13, cy - 10, now, m.index);
-      if (m.L >= 3) { chimney(g, main.x + 16, cy, '#6a6a66', 8); smoke(g, main.x + 17, cy - 9, now + 1700, m.index + 2); }
+      const { main, now, m } = c, cy = main.y - main.h - 24;
+      smoke(g, main.x + main.w - 6, cy, now, m.index);
+      if (now && m.L >= 3) smoke(g, main.x + 7, cy, now + 1700, m.index + 2);
     },
   },
   indoor: {
@@ -365,10 +361,9 @@ const DETAILS = {
   lab: {
     front(g, c) { const { m, main } = c; if (m.L >= 2) cylinders(g, main.x + main.w + 2, m.b + 6); if (m.L >= 3) bush(g, m.x + 8, m.b + 8, c.season); },
     roof(g, c) {
-      const { main, m } = c;
-      // Fume vents from the benches, and a dome at the top level.
+      const { main } = c;
+      // Fume vents beside the observatory.
       for (const vx of [main.x + 8, main.x + 14]) { rect(g, vx, main.y - main.h - 10, 2, 8, '#a8b0b4'); rect(g, vx - 1, main.y - main.h - 11, 4, 1, '#7a8288'); }
-      if (m.L >= 3) { ellipse(g, main.x + main.w - 14, main.y - main.h - 8, 10, 7, '#a8c0cc'); ellipse(g, main.x + main.w - 17, main.y - main.h - 10, 5, 3, '#e0e9eb'); line(g, main.x + main.w - 14, main.y - main.h - 15, main.x + main.w - 14, main.y - main.h - 3, '#7a96a4'); }
     },
   },
   institute: {
@@ -447,10 +442,23 @@ const DETAILS = {
     },
   },
 };
-function ring4(g, x, y, c) { px(g, x, y - 4, c); px(g, x, y + 4, c); px(g, x - 4, y, c); px(g, x + 4, y, c); }
+
 
 export function drawFacilityStructure(g, m, season, colors, now = 0) {
-  const { type, L, x, b } = m, spec = T[type], det = DETAILS[type] || {}, ctx = { m, main: m.main, season, colors, now };
+  const { type, x, b } = m, spec = T[type], det = DETAILS[type] || {}, ctx = { m, main: m.main, season, colors, now };
+  if (!spec) parkPlanting(g, m, season, colors);
+  else {
+    const left = ['club', 'library', 'institute', 'spa'].includes(type);
+    if (left) gardenTree(g, x + 13, b - 22, season, m.index);
+    if ((!left && type !== 'indoor') || type === 'club') {
+      const setback = m.family === 'industrial' ? 17 : 23;
+      gardenTree(g, x + 96, b - setback, season, m.index + 1);
+    }
+    if (m.family !== 'industrial') {
+      hedge(g, x + 6, b - 10, 16, season, m.index);
+      hedge(g, x + 83, b - 12, 20, season, m.index + 1);
+    }
+  }
   det.back?.(g, ctx);
   for (const block of m.blocks) {
     drawBuildingVolume(g, block, season);
@@ -458,6 +466,7 @@ export function drawFacilityStructure(g, m, season, colors, now = 0) {
       const main = m.main, door = m.door;
       ctx.door = door;
       det.roof?.(g, ctx);
+      landmark(g, m, season, colors);
       windows(g, m, spec, main, season);
       det.facade?.(g, ctx);
       entrance(g, m, spec, main, colors, door);
@@ -469,22 +478,30 @@ export function drawFacilityStructure(g, m, season, colors, now = 0) {
     }
   }
   if (spec) det.front?.(g, ctx);
-  else if (type === 'garden') {
-    for (const [bx, by] of [[x + 20, b - 13], [x + 56, b - 21]]) {
-      drawBuildingVolume(g, { x: bx, y: by, w: 27, h: 3, d: 13, wall: '#9c7c55', roof: '#625c3b', material: 'timber', parapet: false }, season);
-      for (let k = 0; k < 8; k++) { const xx = bx + 3 + k * 3; rect(g, xx, by - 6, 1, 3, '#527347'); px(g, xx, by - 7, ['#e6be64', '#e5a68b', '#eeead4'][k % 3]); }
+  else if (type === 'fountain') {
+    ellipse(g, x + 55, b - 3, 29, 11, CAST);
+    const cx = x + 52, water = season === 3 ? '#b6def5' : '#2baadb';
+    for (const [dy, rx, ry, color] of [[7, 29, 11, '#443958'], [9, 28, 11, '#ae8868'], [12, 28, 10, '#fff0be'], [12, 24, 8, '#326394'], [11, 23, 7, water]])
+      ellipse(g, cx, b - dy, rx, ry, color);
+    rect(g, cx - 5, b - 27, 10, 18, '#715771');
+    rect(g, cx - 4, b - 27, 6, 18, '#ffdf99');
+    ellipse(g, cx, b - 23, 13, 6, '#82617a');
+    ellipse(g, cx, b - 26, 14, 5, '#fff0be');
+    ellipse(g, cx, b - 26, 12, 4, water);
+    for (const dir of [-1, 1]) {
+      for (let n = 0; n < 16; n++) {
+        const xx = cx + dir * (10 + Math.sqrt(n) * 2), yy = b - 26 + n;
+        rect(g, xx, yy, 3, 1, '#77e3fc');
+        px(g, xx, yy, '#ebfeff');
+      }
+      rect(g, cx + dir * 18 - 3, b - 10, 8, 1, '#ebfeff');
     }
-    tree(g, x + 89, b - 7, .65, season, m.index); bench(g, x + 25, b + 1); wateringCan(g, x + 50, b - 8);
-    if (L >= 2) woodpile(g, x + 8, b - 18, 2);
-  } else if (type === 'fountain') {
-    ellipse(g, x + 55, b - 3, 27, 11, CAST);
-    ellipse(g, x + 52, b - 8, 26, 10, '#8b9689'); ellipse(g, x + 52, b - 11, 26, 10, '#d4d0b8'); ellipse(g, x + 52, b - 12, 21, 7, '#69a9bf');
-    drawBuildingVolume(g, { x: x + 48, y: b - 10, w: 8, h: 15, d: 10, wall: '#bdc7b6', roof: '#e8ddbb', material: 'stone', parapet: false }, season);
-    for (let n = 0; n < 8; n++) { const a = n * Math.PI / 4, p = (now / 900 + n / 8) % 1; px(g, x + 52 + Math.cos(a) * p * 17, b - 29 + p * p * 18, '#c8e9e8'); }
   } else if (type === 'statue') {
     drawBuildingVolume(g, { x: x + 40, y: b, w: 27, h: 7, d: 19, wall: '#a7a38d', roof: '#d6cab0', material: 'stone', parapet: false }, season);
     drawBuildingVolume(g, { x: x + 46, y: b - 7, w: 15, h: 13, d: 12, wall: '#c4b68f', roof: '#e9d6a9', material: 'stone', parapet: false }, season);
     figure(g, { look: { skin: '#cda94f', hair: '#b28d3d', style: 0 }, shirt: '#cda94f', collar: '#f4db88', pose: 'cheer', frame: 0 }, x + 53, b - 23, 1);
-    if (L > 1) for (const dx of [25, 82]) bush(g, x + dx, b - 2, season);
+    rect(g, x + 48, b - 16, 11, 7, '#56354a');
+    rect(g, x + 49, b - 15, 9, 5, '#ffc84a');
+    rect(g, x + 50, b - 14, 7, 1, '#fff1a5');
   }
 }

@@ -42,3 +42,31 @@ test('facility types and houses differ in form, not only colour', async () => {
   for (const t of types) assert(facilityModel(t, 3, 10).blocks.length >= facilityModel(t, 1, 10).blocks.length, `${t} never loses a wing when upgraded`);
   assert(types.filter(t => facilityModel(t, 3, 10).blocks.length > facilityModel(t, 1, 10).blocks.length).length >= 8, 'most types grow a wing, tower or pavilion');
 });
+
+test('the roofline of each upgrade fits inside its Build card', async () => {
+  const { CARD_BASELINE } = await import('../src/render/facility-card.js');
+  const { FACILITIES } = await import('../src/game-content.js');
+  for (const type of Object.keys(FACILITIES)) for (const level of [1, 2, 3]) {
+    const m = facilityModel(type, level, 0);
+    let top = Infinity;
+    const g = context((x, y) => { top = Math.min(top, y); });
+    drawFacilityStructure(g, m, 1, { primary: '#2f6b52', secondary: '#f2c94c' });
+    assert.ok(top < Infinity && top >= m.b - CARD_BASELINE, type + level + ' clips the top edge');
+  }
+});
+
+test('each park has a distinct ground plan with a path to its gate in every season', async () => {
+  const { drawFacilityGround } = await import('../src/render/facility-scene.js');
+  for (let season = 0; season < 4; season++) {
+    const plans = new Set();
+    for (const type of ['garden', 'statue', 'fountain']) {
+      const m = facilityModel(type, 1, 0);
+      const [gx, gy] = m.gate;
+      const strokes = [];
+      drawFacilityGround(context((...r) => strokes.push(r)), m, season);
+      assert.ok(strokes.some(([x,y,w,h]) => x <= gx && gx < x+w && y <= gy-1 && gy-1 < y+h), type);
+      plans.add(JSON.stringify(strokes));
+    }
+    assert.equal(plans.size, 3);
+  }
+});

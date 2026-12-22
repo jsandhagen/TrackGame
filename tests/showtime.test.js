@@ -226,3 +226,43 @@ test("mascots: every one has a name, rivals never bring yours, and the Look tab 
   for (const k of Object.keys(MASCOTS)) assert(look.includes(`data-mascot="${k}"`));
   assert.equal(EVENT_IDS.length, 4);
 });
+
+test("mascot advice connects a live dare to the current throw without changing the call", () => {
+  const s = duel();
+  G.startMatch(s);
+  assert(toDecision(s));
+  const m = s.match;
+  assert.doesNotMatch(decide(s, {}), /mascot-advice/);
+  m.dare = { id: "daredevil", level: 1, n: 5 };
+  const before = structuredClone(s);
+  const panel = decide(s, {});
+  assert.match(panel, /Chuck · Daredevils/);
+  assert.match(panel, /Bank it cleanly/);
+  assert.match(panel, /For points/);
+  assert.deepEqual(s, before);
+  m.tally.bold = 4;
+  assert.match(decide(s, { sig: true }), /1 clean All out throw left/);
+  m.tally.bold = 5;
+  assert.doesNotMatch(decide(s, {}), /mascot-advice/);
+  m.dare = { id: "clean", level: 0, event: "discus" };
+  assert.doesNotMatch(decide(s, {}), /mascot-advice/);
+  m.dare.event = "shot";
+  s.stadiumStyle.mascot = "fox";
+  assert.match(decide(s, {}), /Sector · Clean hands/);
+  m.fields[0].home[0].marks.push(null);
+  assert.doesNotMatch(decide(s, {}), /mascot-advice/);
+});
+
+test("the last call uses the active athlete's mark and stops promising another attempt", () => {
+  const s = duel();
+  G.startMatch(s);
+  assert(toDecision(s));
+  const m = s.match;
+  m.dare = { id: "lastgasp", level: 1, n: 3 };
+  m.fields[0].home[m.entryIndex].marks.push(9.13, 8.91);
+  const panel = decide(s, {});
+  assert.match(panel, /Beat 9.13 m/);
+  assert.doesNotMatch(panel, /Sets up your next throw/);
+  m.roar = G.ROAR_FULL;
+  assert.doesNotMatch(decide(s, {}), /class="builds"/);
+});
