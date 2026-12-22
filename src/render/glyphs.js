@@ -193,6 +193,18 @@ rRRRRRRRRRRrr
 ......#......
 ......#......
 `),
+  megaphone: glyph(`
+.........#..
+.......h#d..
+..whhhh##d.r
+..whh####d..
+..whh####drr
+..whh####d..
+..ddd####d.r
+...sS..#dd..
+...sS...dd..
+....ss......
+`),
   bolt: glyph(`
 ......###..
 .....h##...

@@ -142,7 +142,7 @@ export const SKILLS = {
 
 // Tactics for each attempt. Spread is a fraction of the projected mark (one standard deviation).
 export const TACTICS = {
-  safe: { name: "Bank it", mean: 0.97, sd: 0.012, foul: 0.3, stamina: 0, desc: "Short but reliable" },
+  safe: { name: "Bank it", mean: 0.97, sd: 0.012, foul: 0.3, stamina: 0, desc: "Sets up your next throw" },
   balanced: { name: "Controlled", mean: 1, sd: 0.024, foul: 1, stamina: 0, desc: "Balanced range and risk" },
   attack: { name: "All out", mean: 1.005, sd: 0.032, foul: 3.6, stamina: 6, desc: "Big ceiling · big foul risk" },
 };
@@ -292,12 +292,12 @@ export const gradeOf = (v) => GRADES.find(([, min]) => v >= min) || GRADES.at(-1
 export const DIVISIONS = [
   ["Community Division",         [[7.6,10],[19,28],[21,32],[23,34]],       [7.8,20,23,24.5]],
   ["Local Division",             [[8.5,11],[24,33],[26.5,38],[28.5,40]],   [8.1,22,24.5,26.5]],
-  ["District Division",          [[9.5,12],[28.5,38],[32.5,44],[34,46]],   [9,26.5,30.5,32.5]],
-  ["County Division",            [[10.4,13],[33,42],[40,51],[42,54]],      [10,30.5,36,38]],
-  ["County Premier Division",    [[11.4,14],[37,46],[44.5,56],[46.5,59]],  [10.9,34,41,43]],
-  ["Regional Division",          [[12.3,15],[41,49],[49.5,60],[51.5,64]],  [11.9,38,45.5,47.5]],
-  ["Regional Premier Division",  [[13.3,16],[43.5,52],[53,64],[55,68]],    [12.8,41,49.5,51.5]],
-  ["National Division 3",        [[14.2,17],[46.5,55],[57,68],[59,72]],    [13.8,43.5,53,55]],
+  ["District Division",          [[9.9,12.5],[29.5,39.5],[34,46],[35.5,48]], [9,26.5,30.5,32.5]],
+  ["County Division",            [[11,13.7],[34.5,44],[42,53.5],[44,57]],    [10,30.5,36,38]],
+  ["County Premier Division",    [[12,14.8],[39,48.5],[47,59],[49,62.5]],  [10.9,34,41,43]],
+  ["Regional Division",          [[13,15.9],[43,52],[52,63.5],[54,67.5]],  [11.9,38,45.5,47.5]],
+  ["Regional Premier Division",  [[13.8,16.6],[45,54],[54.5,66.5],[56.5,70.5]],    [12.8,41,49.5,51.5]],
+  ["National Division 3",        [[14.5,17.4],[47.2,56],[58,69.5],[60,73.5]],    [13.8,43.5,53,55]],
   ["National Division 2",        [[15.2,18],[49.5,58],[61,72],[62.5,76]],  [14.7,46.5,57,59]],
   ["National Division 1",        [[16.1,19],[52,61],[64.5,75],[66.5,79]],  [15.7,49.5,61,62.5]],
   ["National Premier Division",  [[17.1,20],[54,63],[66.5,77],[69.5,82]],  [16.6,51.5,62.5,65.5]],
@@ -462,6 +462,20 @@ export const CUSTOMISE = {
       trim: { name: "Trim colour", cost: 250, req: { league: 1 } },
     },
   },
+  mascot: {
+    name: "Mascot",
+    note: "Works the touchline at every meet, home and away, and potters about the infield in between.",
+    options: {
+      bear: { name: "Chuck the bear", cost: 0 },
+      hare: { name: "Fling the hare", cost: 150, req: { fans: 100 } },
+      otter: { name: "Skim the otter", cost: 250, req: { fans: 250 } },
+      fox: { name: "Sector the fox", cost: 400, req: { trophies: 1 } },
+      owl: { name: "Hoot the owl", cost: 600, req: { fans: 800 } },
+      ram: { name: "Putt the ram", cost: 800, req: { trophies: 4 } },
+      lion: { name: "Roary the lion", cost: 1500, req: { stands: 3 } },
+      goat: { name: "The GOAT", cost: 3000, req: { trophies: 10 } },
+    },
+  },
   seats: {
     name: "Seat colours",
     options: {
@@ -542,9 +556,18 @@ export const CUSTOMISE = {
   },
 };
 export const CUSTOM_IDS = Object.keys(CUSTOMISE);
+// The club mascots by name, and which animal each rival brings: its badge if the name says so,
+// otherwise its home ground, otherwise one of the common four. Rivals never bring yours.
+export const MASCOTS = { bear: "Chuck", hare: "Fling", otter: "Skim", fox: "Sector", owl: "Hoot", ram: "Putt", lion: "Roary", goat: "The GOAT" };
+const RIVAL_MASCOTS = [[/hare|meadow|field/i, "hare"], [/otter|river|harbor|lake|coast|pacific|haven/i, "otter"], [/ram|stone|granite|quarry|highland|summit/i, "ram"], [/oak|willow|cedar|birch|elm|ash|wood/i, "owl"]];
+export function rivalMascot(name = "", mine = "bear") {
+  const pool = ["lion", "fox", "bear", "owl"], n = [...name].reduce((h, c) => h + c.charCodeAt(0), 0),
+    pick = RIVAL_MASCOTS.find(([re]) => re.test(name))?.[1] || pool[n % 4];
+  return pick !== mine ? pick : pool.find((k) => k !== mine);
+}
 const SURFACE_COLORS = { red: "#c0604a", blue: "#3d6cae", green: "#4a8a5a", purple: "#7a5aa8", black: "#4a4a52" };
 export const SHORTS_COLORS = { black: "#2a2a30", white: "#f0ece4", navy: "#2c3a5a" };
-export const STYLE_DEFAULT = { seats: "solid", roof: "steel", track: "auto", standStyle: "classic", backdrop: "town", facade: "auto", towerStyle: "spiral", towerColors: "classic", name: "" };
+export const STYLE_DEFAULT = { seats: "solid", roof: "steel", track: "auto", standStyle: "classic", backdrop: "town", facade: "auto", towerStyle: "spiral", towerColors: "classic", mascot: "bear", name: "" };
 export const styleOf = (s) => ({ ...STYLE_DEFAULT, ...(s.stadiumStyle || {}) });
 export function trackColorOf(level, surface = "auto") {
   if (level <= 0) return "#7aa858";

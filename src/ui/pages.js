@@ -806,20 +806,20 @@ export function itemConfirmBody(s, id, note = "") {
 }
 export function lookConfirmBody(s, cat, key) {
   const o = CUSTOMISE[cat].options[key];
-  return constructionConfirm(s, { cost: o.cost, desc: `<b>${esc(o.name)}</b> · ${esc(CUSTOMISE[cat].name)}. It goes on straight away.`, picture: `<span class="confirm-picture"><i class="sw big" style="background:${swatch(s, cat, key)}"></i></span>`, note: "Bought once: switch between your looks any time for free." });
+  return constructionConfirm(s, { cost: o.cost, desc: `<b>${esc(o.name)}</b> · ${esc(CUSTOMISE[cat].name)}. It goes on straight away.`, picture: `<span class="confirm-picture">${cat === "mascot" ? `<canvas class="mascot-pic big" width="68" height="84" data-mascot="${key}" data-pose="cheer"></canvas>` : `<i class="sw big" style="background:${swatch(s, cat, key)}"></i>`}</span>`, note: "Bought once: switch between your looks any time for free." });
 }
 export function buildConfirmBody(s, i, type) {
   const d = FACILITIES[type],
     // Combos this spot would complete, named only if the club has already found them.
     pairs = COMBOS.filter((c) => !c.stadium && (c.a === type || c.b === type) && G.neighbours(i).some((j) => [c.a, c.b].includes(s.plots[j]?.type) && s.plots[j]?.type !== type)),
     known = pairs.filter((c) => s.discovered.includes(c.key));
-  return constructionConfirm(s, { cost: d.cost, upkeep: G.upkeepOf(type, 1), desc: d.desc, picture: `<canvas class="building" width="104" height="66" data-building="${type}:1"></canvas>`,
+  return constructionConfirm(s, { cost: d.cost, upkeep: G.upkeepOf(type, 1), desc: d.desc, picture: `<canvas class="building" width="112" height="84" data-live data-building="${type}:1"></canvas>`,
     note: known.length ? `${ico("spark")} Next door: ${known.map((c) => esc(c.name)).join(", ")}.` : pairs.length ? `${ico("spark")} Something good might happen next to the neighbours here…` : "" });
 }
 export function upgradeConfirmBody(s, i) {
   const p = s.plots[i], d = FACILITIES[p.type];
   return constructionConfirm(s, { cost: G.upgradeCost(p.type, p.level), upkeepFrom: p.type === "club" ? null : G.upkeepOf(p.type, p.level), upkeep: p.type === "club" ? null : G.upkeepOf(p.type, p.level + 1), desc: d.desc,
-    picture: `<canvas class="building" width="104" height="66" data-building="${p.type}:${Math.min(3, p.level + 1)}"></canvas>`, note: (p.level + 1) % 5 === 0 ? "Level " + (p.level + 1) + " makes it a landmark." : "" });
+    picture: `<canvas class="building" width="112" height="84" data-live data-building="${p.type}:${Math.min(3, p.level + 1)}"></canvas>`, note: (p.level + 1) % 5 === 0 ? "Level " + (p.level + 1) + " makes it a landmark." : "" });
 }
 export function stadiumConfirmBody(s, key) {
   const d = STADIUM[key], lvl = s.stadium[key], cost = d.cost[lvl];
@@ -837,7 +837,7 @@ export function build(s, view) {
       const d = FACILITIES[p.type],
         cost = G.upgradeCost(p.type, p.level),
         combos = G.combos(s).filter((c) => !c.stadium && (c.a === p.type || c.b === p.type) && G.neighbours(i).some((j) => [c.a, c.b].includes(s.plots[j]?.type)));
-      focus = `<article class="card facility"><div class="facility-head"><canvas class="building" width="104" height="66" data-building="${p.type}:${p.level}"></canvas><div><span class="eyebrow">LEVEL ${p.level}${G.maxLevelOf(p.type) <= 3 ? " / 3" : p.level >= 5 ? " · LANDMARK +" + Math.floor(p.level / 5) : p.level >= 3 ? " · LANDMARK AT 5" : ""}${p.type !== "club" ? " · UPKEEP " + cash(G.upkeepOf(p.type, p.level)) + "/WK" : ""}</span><h2>${d.name}</h2><p>${d.desc}</p></div></div>
+      focus = `<article class="card facility"><div class="facility-head"><canvas class="building" width="112" height="84" data-live data-building="${p.type}:${p.level}"></canvas><div><span class="eyebrow">LEVEL ${p.level}${G.maxLevelOf(p.type) <= 3 ? " / 3" : p.level >= 5 ? " · LANDMARK +" + Math.floor(p.level / 5) : p.level >= 3 ? " · LANDMARK AT 5" : ""}${p.type !== "club" ? " · UPKEEP " + cash(G.upkeepOf(p.type, p.level)) + "/WK" : ""}</span><h2>${d.name}</h2><p>${d.desc}</p></div></div>
         ${salesBooks(s, i)}
         ${facilityStaffPicker(s,"plot:"+i)}
         ${combos.length ? `<p class="combo-line">${combos.map((c) => ico("spark") + " " + c.name + ": " + c.desc).join("<br>")}</p>` : ""}
@@ -847,7 +847,7 @@ export function build(s, view) {
         .filter(([id, d]) => id !== "club" && (d.decor || !s.plots.some((q) => q?.type === id)))
         .map(([id, d]) => {
           const lock = s.league < d.league ? "Unlocks in the " + LEAGUES[d.league].name : d.needsTitle && !s.trophies.length ? "Needs a title" : null;
-          return `<button class="build" data-act="build" data-index="${i}" data-type="${id}" ${lock || s.money < d.cost ? "disabled" : ""}><canvas class="building" width="104" height="66" data-building="${id}:1"></canvas><span><strong>${d.name}</strong><small>${d.desc}</small><b>${lock || cash(d.cost) + " · " + cash(G.upkeepOf(id, 1)) + "/wk upkeep"}</b></span></button>`;
+          return `<button class="build" data-act="build" data-index="${i}" data-type="${id}" ${lock || s.money < d.cost ? "disabled" : ""}><canvas class="building" width="112" height="84" data-building="${id}:1"></canvas><span><strong>${d.name}</strong><small>${d.desc}</small><b>${lock || cash(d.cost) + " · " + cash(G.upkeepOf(id, 1)) + "/wk upkeep"}</b></span></button>`;
         })
         .join("")}</div>`;
   }
@@ -860,7 +860,7 @@ export function build(s, view) {
     .map((n) => {
       const q = s.plots[n],
         open = G.plotUnlocked(s, n);
-      return `<button class="plot ${sel?.kind === "plot" && sel.index === n ? "selected" : ""} ${q ? "built" : ""} ${open ? "" : "locked"}" data-act="plot" data-index="${n}">${q ? `<canvas class="building tiny" width="104" height="66" data-building="${q.type}:${q.level}"></canvas><small>${FACILITIES[q.type].name}${q.level > 1 ? " Lv" + q.level : ""}</small>` : open ? ico("plus") + "<small>Build</small>" : ico("lock") + "<small>Locked</small>"}</button>`;
+      return `<button class="plot ${sel?.kind === "plot" && sel.index === n ? "selected" : ""} ${q ? "built" : ""} ${open ? "" : "locked"}" data-act="plot" data-index="${n}">${q ? `<canvas class="building tiny" width="112" height="84" data-building="${q.type}:${q.level}"></canvas><small>${FACILITIES[q.type].name}${q.level > 1 ? " Lv" + q.level : ""}</small>` : open ? ico("plus") + "<small>Build</small>" : ico("lock") + "<small>Locked</small>"}</button>`;
     })
     .join("")}</div>
   <details class="card notebook"><summary>${ico("spark")} Combo notebook · ${s.discovered.length} / ${COMBOS.length}</summary>${COMBOS.map((c) => {
@@ -1024,9 +1024,14 @@ export function meetGuide(s) {
   <section><h3>Watch or Coach</h3><ul class="howto">
     <li><b>Watch</b>: your athletes pick their own tactics. ${s && !G.firstMeet(s) ? "You still get a call at clutch moments, when a last throw decides a place (switch this off in Settings)." : "From your second meet you'll also get a call at clutch moments."}</li>
     <li><b>Coach</b>: you choose a tactic before every throw.<ul>
-      <li><b>${TACTICS.safe.name}</b> · shortest but almost never fouls. Use it to get a first mark on the board.</li>
+      <li><b>${TACTICS.safe.name}</b> · shortest but almost never fouls. A clean one puts the thrower <b>in rhythm</b>: their next throw goes 1.5% further at half the foul risk.</li>
       <li><b>${TACTICS.balanced.name}</b> · the usual range and risk.</li>
       <li><b>${TACTICS.attack.name}</b> · a little further on average with a wider spread, but fouls far more often and costs stamina. Best once a mark is banked.</li></ul></li>
+  </ul></section>
+  <section><h3>Crowd Roar and dares</h3><ul class="howto">
+    <li><b>Crowd Roar</b>: clean throws fill the crowd meter, All out fastest, with extra for PBs, records and taking the lead. Fouls drain it. A home crowd is louder, and louder still in a bigger grandstand. Spend a full meter on any one throw for 2.5% more distance and half the foul risk. It carries over between events, so choose your moment.</li>
+    <li><b>Dares</b>: before a meet, take one of three side challenges for extra money and fans. Missing one costs nothing.</li>
+    <li><b>Unfinished business</b>: every championship you lose in a division adds 1% distance to your next final there, up to ${G.GRIT_MAX}%, until you win it.</li>
   </ul></section>
   <section><h3>What changes a throw</h3><ul class="howto">
     <li><b>The athlete</b>: their event rating (stats and event mastery), mood and stamina. Tired or unhappy athletes throw shorter.</li>
@@ -1050,6 +1055,7 @@ export const MEET_TIPS = {
   foul: ["Foul", "X means a foul: no mark for that throw. An earlier legal mark still counts."],
   eventEnd: ["Event over", "The event's points are now in the meet score. Most points after four events wins."],
   clutch: ["Clutch moment", "A last throw that decides a place. You make the call even in Watch mode."],
+  roar: ["The crowd is ready!", "The meter is full. In Coach mode, or at a clutch moment, call for the Crowd Roar on the throw that matters most."],
   skill: ["Skill!", "An equipped skill fired. Learn and equip skills in the athlete file."],
 };
 export function meetTip(id) {
@@ -1202,7 +1208,7 @@ function lookCard(s) {
       used = G.selectedCustom(s, cat) === key,
       lock = G.customLock(s, cat, key),
       problem = G.customProblem(s, cat, key);
-    return `<button class="look-opt ${used ? "selected" : ""} ${lock ? "locked" : ""}" data-act="${owned ? "use-look" : "buy-look"}" data-cat="${cat}" data-key="${key}" ${!owned && problem ? "disabled" : ""}><i class="sw" style="background:${swatch(s, cat, key)}"></i><strong>${esc(o.name)}</strong><small>${owned ? (used ? "In use" : "Owned") : lock ? ico("lock") + " " + esc(lock) : cash(o.cost)}</small></button>`;
+    return `<button class="look-opt ${used ? "selected" : ""} ${lock ? "locked" : ""}" data-act="${owned ? "use-look" : "buy-look"}" data-cat="${cat}" data-key="${key}" ${!owned && problem ? "disabled" : ""}>${cat === "mascot" ? `<canvas class="mascot-pic" width="68" height="84" data-mascot="${key}" aria-hidden="true"></canvas>` : `<i class="sw" style="background:${swatch(s, cat, key)}"></i>`}<strong>${esc(o.name)}</strong><small>${owned ? (used ? "In use" : "Owned") : lock ? ico("lock") + " " + esc(lock) : cash(o.cost)}</small></button>`;
   }).join("")}</div>`).join("")}
   <label class="stadium-name">Stadium name<input data-change="stadium-name" maxlength="24" placeholder="${esc(s.clubName)}" value="${esc(s.stadiumStyle.name)}"></label>`;
 }
@@ -1283,6 +1289,28 @@ function firstMeetLobby(s, problem) {
     ${problem ? `<p class="warning">${esc(problem)}</p>` : ""}${btn(ico("stadium") + " Let's throw!", "enter", problem ? "disabled" : "")}`;
 }
 
+// Tonight's dares: three side bets on the meet, from easy to outrageous. Take one or none.
+const dareIcon = { 0: "target", 1: "bolt", 2: "trophy" };
+const dareStakes = (r) => `${ico("coin")} ${cash(r.money)} <span>+${r.fans} fans</span>${r.insights ? `<span>${ico("idea")} +${r.insights}</span>` : ""}${r.item ? `<span>${icon(r.item, 16)} ${esc(ITEMS[r.item].name)}</span>` : ""}`;
+function dareCards(s) {
+  const offers = G.dareOffers(s), taken = G.chosenDare(s);
+  if (!offers.length) return "";
+  return `<section class="dares" aria-label="Dares"><div class="card-title"><h2>${ico("bolt")} Take a dare?</h2><small>Pick one. Missing it costs nothing.</small></div>
+    <div class="dare-row">${offers.map((d) => `<button class="dare l${d.level} ${taken?.level === d.level ? "taken" : ""}" data-act="dare" data-level="${d.level}" aria-pressed="${taken?.level === d.level}"><em>${ico(dareIcon[d.level])} ${G.DARE_LEVELS[d.level].name}</em><strong>${esc(G.DARES[d.id].name)}</strong><span class="dare-text">${esc(G.dareText(d))}</span><small class="dare-stakes">${dareStakes(G.dareReward(s, d))}</small>${taken?.level === d.level ? '<i class="stamp">You\'re on!</i>' : ""}</button>`).join("")}</div></section>`;
+}
+// A division that has beaten you before: what the squad carries into the rematch.
+function gritLine(s) {
+  const n = G.gritOf(s);
+  return n ? `<p class="grit-line">${ico("heart")} <span><b>Unfinished business.</b> ${n === 1 ? "One lost championship" : n + " lost championships"} here${n >= G.GRIT_MAX ? " or more" : ""}: your throwers go <b>+${Math.round(n * G.GRIT_STEP * 100)}%</b> further in this division's final.</span></p>` : "";
+}
+// The crowd meter and the dare, live in the meet panel. A throw in the air keeps its secrets.
+function showBar(s, view) {
+  const m = s.match;
+  if (m.roar == null) return "";
+  const roar = G.roarShown(s, view.hide), full = roar >= G.ROAR_FULL, last = m.last, roaring = !!view.hide && last?.type === "throw" && last.roar, d = G.dareProgress(s, view.hide),
+    gain = !view.hide && last?.type === "throw" && last.side === "home" && last.roarGain ? last.roarGain : 0;
+  return `<div class="show-bar"><div class="roar ${full ? "full" : ""}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(roar)}" aria-label="Crowd Roar" title="Clean throws, leads and PBs fill it. Spend a full meter on any one throw."><b>${ico("megaphone")} ${roaring ? "ROARING!" : full ? "ROAR READY" : "CROWD"}</b><span class="roar-track"><i style="width:${roar}%"></i></span>${gain ? `<em class="${gain < 0 ? "down" : ""}">${gain > 0 ? "+" : "−"}${Math.abs(gain)}</em>` : ""}</div>${d ? `<div class="dare-live l${m.dare.level} ${d.done ? "done" : d.failed ? "missed" : ""}" title="${esc(G.dareText(m.dare))}">${ico(d.done ? "check" : d.failed ? "close" : dareIcon[m.dare.level])}<span>${esc(G.dareText(m.dare))}</span>${d.of ? `<b>${Math.min(d.n, d.of)}/${d.of}</b>` : ""}</div>` : ""}</div>`;
+}
 export function lobby(s, view = {}) {
   const m = G.opponent(s),
     problem = G.lineupProblem(s);
@@ -1319,6 +1347,8 @@ export function lobby(s, view = {}) {
       <div class="lineup-them">${championship ? `<span>${field[ev].map(({athlete,club}) => `<span class="championship-entry"><strong>${esc(athlete.name)}</strong><small>${esc(club.name)} · PB ${pbMark(athlete,ev)}</small></span>`).join("")}</span>` : `${rivalPortrait(m.id, m.athletes.indexOf(r))}<span><strong>${esc(r.name)}</strong><small>OVR ${G.overall(r)} · PB ${pbMark(r,ev)}${r.skills.length ? " · " + r.skills.length + " skill" + (r.skills.length > 1 ? "s" : "") : ""}</small></span>`}</div></div>`;
   }).join("")}</div>
   ${problem ? `<p class="warning">${esc(problem)}</p>` : ""}
+  ${gritLine(s)}
+  ${dareCards(s)}
   <p class="hint">${championship ? "Championship places score 10–8–6–5–4–3–2–1." : "Places score 5–3–1."} ${ico("star")} marks a specialist. ${btn("How meets work", "meet-guide", "", "text")}${view.editLineup ? " Up to three entries per event and two events per athlete; all-foul entries score zero, and ties go to the next-best throw." : ""}</p>
   <p class="hint">PBs are recorded marks, not predictions. ??? means no recorded mark. Opening order runs from unseeded to highest PB; finals use marks earned in this meet.</p>
   <div class="inline">${btn(view.editLineup ? "Done changing entries" : "Change entries", "edit-lineup", "", "subtle")}${btn("Auto-pick by PB", "autolineup", "", "subtle")}${s.roster.some((a) => a.injury) ? btn("Medical postponement (+1 day)", "medical", "", "subtle") : ""}</div>
@@ -1447,7 +1477,7 @@ export function meetBar(s, view) {
   const liveAway = rows.filter(r=>r.side === "away").reduce((n,r)=>n+r.points,0);
   return `<header class="meet-rail-score" aria-label="Club meet score"><small>MEET SCORE · ${i + 1} / 4 EVENTS<button class="meet-help rail" data-act="meet-guide" aria-label="How meets work">?</button></small><div><span><i class="dot" style="--c:${s.colors.primary}"></i>${esc(s.clubName)}</span><b>${m.score}</b></div><div><span><i class="dot" style="--c:${m.color}"></i>${esc(m.leadingClub || m.name)}</span><b>${m.against}</b></div><nav aria-label="Event progress">${G.eventScores(m).map((e,n)=>`<span class="${n === i ? "current" : ""}">${EVENTS[e.event].short} ${e.done ? e.h + '–' + e.a : n === i ? 'LIVE' : '·'}</span>`).join("")}</nav></header><div class="meet-moment ${result ? "landed" : ""} ${beat?.foul && result ? "foul" : ""}" role="status" aria-live="polite" aria-atomic="true">
     ${result ? `<div><small>${esc(beat.name)} · ${EVENTS[ev].name} · Throw ${attempt}</small><strong>${esc(result.headline)}</strong><span>${esc(result.detail)}</span></div><b>${beat.mark == null ? "X" : beat.mark.toFixed(2) + '<small>m</small>'}</b>` : throwing || m.phase === "decide" ? `<div><small>${m.phase === "decide" ? "YOUR CALL" : "UP NOW"} · Throw ${attempt} / ${m.attempts}</small><strong>${esc(a.name)}</strong><span>${esc(targetText(beat.target))}</span></div>` : `<div><small>${EVENTS[ev].name}</small><strong>${beat?.type === "eventEnd" ? "Event complete · " + beat.h + "–" + beat.a + " points" : beat?.finals ? `Top ${beat.finalistLimit || 4} · three final throws` : m.leagueChampionship ? "Championship · three preliminary throws" : "Three throws. Make your best one count."}</strong><span>${beat?.finals ? "Qualifying marks carry into the final." : m.prelimFinals ? "Points score 10–8–6–5–4–3–2–1 for each club." : "Places score 5–3–1 for the club."}</span></div>`}
-  </div><div class="meet-desk">
+  </div>${showBar(s, view)}<div class="meet-desk">
     <section class="current-thrower ${side === "home" ? "our-athlete" : ""}" aria-label="Current thrower">
       <div class="thrower-heading"><b>${EVENTS[ev].name}</b><span>Throw ${attempt} / ${m.attempts}${m.finalRound ? " · Final" : ""}</span></div>
       <div class="thrower-identity">${face}<span><small>${side === "home" ? "YOUR CLUB" : esc(activeClub?.name || m.name)}</small><strong>${esc(a.name)}${nationTag(a)}</strong><small>${G.equippedSkills(a,"meet").map(k=>esc(SKILLS[k].name)).join(" · ") || "OVR " + Math.round(G.eventRating(a,ev))}</small></span><b class="thrower-best">${G.best(marks) == null ? "—" : G.best(marks).toFixed(2)}<small>BEST · m</small></b></div>
@@ -1490,17 +1520,21 @@ function decideStandings(s, a) {
 export function decide(s, view) {
   const m = s.match,
     a = G.homeAthlete(s),
-    sigReady = G.canSignature(s, "home");
+    sigReady = G.canSignature(s, "home"),
+    ready = G.roarReady(s),
+    rhythm = G.throwPreview(s, "balanced").rhythm;
   if (view.meter)
     return `<div class="meter-panel"><span class="eyebrow">RELEASE ON THE GOLD</span><div class="meter"><span class="zone good"></span><span class="zone perfect" style="--w:${G.effects(s, a).perfect ? 22 : 14}%"></span><span id="needle"></span></div>${btn("Release!", "release")}<small>Tap Release, or press Space.</small></div>`;
   return `<div class="decide ${m.last?.clutch ? "clutch" : ""}">${G.firstMeet(s) && m.eventIndex === 0 && !m.homeMarks[0].length ? '<p class="hint">Your call: Bank it is safest. Controlled balances distance and risk. All out chases distance with more foul risk.</p>' : ""}<p>${m.last?.clutch ? ico("bolt") + " <b>Clutch moment.</b> " : ""}<b>${esc(a.name)}</b> · PB ${pbMark(a,EVENT_IDS[m.eventIndex])}. ${chip("Suggested: " + TACTICS[m.last?.recommended || "balanced"].name, "#88b0d0")}</p>
     <p class="scoring-target">${esc(targetText(G.fieldTarget(s)))}</p>
     ${windLine(m.wind, m.windSpeed ?? 2, EVENT_IDS[m.eventIndex], G.masteryOf(a, EVENT_IDS[m.eventIndex]))}
     ${decideStandings(s, a)}
-    <div class="tactics">${Object.entries(TACTICS)
+    ${rhythm ? `<p class="rhythm-line">${ico("spark")} <b>In rhythm!</b> That banked mark set this one up: further, and half the foul risk.</p>` : ""}
+    ${ready ? `<button class="roar-call ${view.roar ? "on" : ""}" data-act="roar" aria-pressed="${!!view.roar}">${ico("megaphone")}<span><strong>${view.roar ? "The crowd is on its feet!" : "Call for the Crowd Roar"}</strong><small>${view.roar ? "Now pick how to throw it" : "+2.5% distance, half the foul risk"}</small></span></button>` : ""}
+    <div class="tactics ${view.roar && ready ? "roaring" : ""}">${Object.entries(TACTICS)
       .map(([id, t]) => {
-        const p = G.throwPreview(s, id, "good", view.sig);
-        return `<button class="tactic t-${id}" data-act="tactic" data-value="${id}" title="${esc(t.desc)}"><strong>${t.name}</strong><small>${esc(t.desc)}</small><em>${Math.round(p.foul * 100)}% foul risk</em></button>`;
+        const p = G.throwPreview(s, id, "good", view.sig, view.roar);
+        return `<button class="tactic t-${id}" data-act="tactic" data-value="${id}" title="${esc(t.desc)}"><strong>${t.name}</strong><small>${esc(t.desc)}</small><em>${Math.round(p.foul * 100)}% foul risk</em>${m.roar != null && !(view.roar && ready) ? `<em class="builds">${ico("megaphone")} +${Math.round(G.ROAR_GAIN[id] * G.roarCrowd(s))}</em>` : ""}</button>`;
       })
       .join("")}</div>
     <p class="hint">${m.homeMarks[m.eventIndex].some((x) => x != null) ? "A mark is banked, so a foul now only costs this throw." : "No mark yet: a foul here could cost the event."} Distance is revealed when the throw lands.</p>
@@ -1569,6 +1603,8 @@ export function meetComplete(s, view = {}) {
   const selected = EVENT_IDS.includes(view.resultEvent) ? view.resultEvent : "all";
   return `<header class="meet-verdict ${win ? "win" : draw ? "draw" : "loss"}"><div><span class="eyebrow">${m.kind === "final" ? "THE FINAL" : m.kind === "duel" ? "CLUB DUEL" : m.kind === "cup" ? esc(r.invitational?.name || "INVITATIONAL").toUpperCase() : "LEAGUE FIXTURE"} · COMPLETE</span><h1>${win ? "Victory!" : draw ? "Honours even" : "Defeat"}</h1></div><div class="verdict-score"><span>${esc(s.clubName)}</span><b><span data-count="${m.score}">${m.score}</span> <small>–</small> <span data-count="${m.against}">${m.against}</span></b><span>${esc(m.name)}</span></div>${win ? `<div class="confetti" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${((i * 13) % 9) / 10}s;--r:${(i * 71) % 360}deg;--c:${["#f2c94c", s.colors.primary, "#e0506a", "#5aa4c8", "#8cc152"][i % 5]}"></i>`).join("")}</div>` : ""}</header>
   <div class="meet-payout"><span>${ico("coin")} <b>+<span data-count="${r.money || 0}" data-cash>${cash(r.money || 0)}</span></b></span><span>${ico("heart")} +<span data-count="${r.fans || 0}">${r.fans || 0}</span> fans</span>${G.systemUnlocked(s,"sessions") ? `<span>${ico("idea")} +<span data-count="${r.insights || 0}">${r.insights || 0}</span> Insights</span>` : ""}${r.mvp ? `<span class="meet-mvp">${ico("mvp")} MVP <b>${esc(r.mvp.name)}</b></span>` : ""}${(r.worldRecords || []).map((w) => `<span class="meet-mvp wr-ours">${ico("trophy")} WORLD RECORD <b>${esc(w.name)} ${mark(w.mark)}</b></span>`).join("")}</div>
+  ${r.dare ? `<p class="dare-result l${r.dare.level} ${r.dare.done ? "done" : "missed"}">${ico(r.dare.done ? "check" : "close")}<span><b>${r.dare.done ? "Dare done!" : "Dare missed"}</b> ${esc(G.dareText(r.dare))}</span>${r.dare.done ? `<small class="dare-stakes">${dareStakes(r.dare.prize)}</small>` : ""}</p>` : ""}
+  ${r.grit ? `<p class="grit-line">${ico("heart")} <span><b>Unfinished business.</b> They'll want this one back: +${Math.round(r.grit * G.GRIT_STEP * 100)}% distance in your next final here.</span></p>` : ""}
   ${meetHonours(s, r)}
   ${m.leagueChampionship ? championshipTable(s) : ""}
   ${r.introduction ? (() => { const d = G.INTRODUCTIONS.find(d => d.id === r.introduction); return `<article class="card introduction-card"><span class="eyebrow">NEW CLUB SYSTEM</span><h2>${esc(d.name)}</h2><p>${esc(d.desc)}</p>${btn("Try " + esc(d.name.toLowerCase()), "leave", `data-page="${d.page}"`, "subtle")}</article>`; })() : ""}

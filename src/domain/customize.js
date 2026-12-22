@@ -4,7 +4,7 @@ import { ledgerAdd } from "./core.js";
 // Kit and stadium customisation. Options unlock through progress and are then bought once;
 // owned options can be switched freely. Kit choices live with the club colours (they travel
 // with every sprite); the stadium's look lives in s.stadiumStyle.
-const SLOT = { kit: ["colors", "kit"], shorts: ["colors", "shorts"], seats: ["stadiumStyle", "seats"], roof: ["stadiumStyle", "roof"], track: ["stadiumStyle", "track"], standStyle: ["stadiumStyle", "standStyle"], backdrop: ["stadiumStyle", "backdrop"], facade: ["stadiumStyle", "facade"], towerStyle: ["stadiumStyle", "towerStyle"], towerColors: ["stadiumStyle", "towerColors"] };
+const SLOT = { kit: ["colors", "kit"], shorts: ["colors", "shorts"], seats: ["stadiumStyle", "seats"], roof: ["stadiumStyle", "roof"], track: ["stadiumStyle", "track"], standStyle: ["stadiumStyle", "standStyle"], backdrop: ["stadiumStyle", "backdrop"], facade: ["stadiumStyle", "facade"], towerStyle: ["stadiumStyle", "towerStyle"], towerColors: ["stadiumStyle", "towerColors"], mascot: ["stadiumStyle", "mascot"] };
 const DEFAULTS = Object.fromEntries(CUSTOM_IDS.map((cat) => [cat, Object.keys(CUSTOMISE[cat].options)[0]]));
 
 // Fill in anything missing (new careers and older saves) and drop anything unknown.

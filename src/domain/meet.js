@@ -35,6 +35,7 @@ import { venueFor } from "./venues.js";
 import { invitation, clubById, settleInvitation } from "./invitational.js";
 import { CHAMPIONSHIP_FINALISTS, CHAMPIONSHIP_POINTS, championshipBooking, championshipQualified, qualifyingMark, qualifyingStandard, recordQualifier, simulateQualifiers } from "./qualification.js";
 import { introduceAfterMeet, firstMeet } from "./progression.js";
+import { ROAR, RHYTHM, GRIT_STEP, roarReady, openShow, recordShow, settleDare, settleGrit } from "./showtime.js";
 import { seasonBest, recordSeasonBest, divisionRecord, recordDivision, setDivisionRecord, divisionRecordReward, awardMedal, rivalOf, settleHeadToHeads } from "./honours.js";
 
 export const isLeagueChampionship = (s) => s.competition?.kind === "league" && s.competition.format === "championship" && s.fixture === 3;
@@ -232,6 +233,7 @@ export function startMatch(s) {
     last: null,
     rewards: null,
   };
+  openShow(s, firstMeet(s));
   // Keep the opening order fixed through the meet and across save/reload. No PB
   // throws first, then increasing PB, so the highest earned seed throws last.
   for (const [i, ev] of EVENT_IDS.entries()) {
@@ -465,12 +467,12 @@ export function needsDecision(s) {
 }
 
 // Every number the planning panel needs, without rolling.
-export function throwPreview(s, tactic, quality = "good", sig = false) {
+export function throwPreview(s, tactic, quality = "good", sig = false, roar = false) {
   const c = context(s, "home");
-  return riskModel(s, c, "home", tactic, quality, sig);
+  return riskModel(s, c, "home", tactic, quality, sig, undefined, roar && roarReady(s));
 }
 // reading: this throw's own wind gauge reading; previews use the meet's prevailing wind.
-function riskModel(s, c, side, tactic, quality, sig, reading) {
+function riskModel(s, c, side, tactic, quality, sig, reading, roar = false) {
   const a = c.athlete,
     fx = effects(s, a, side === "home"),
     T = TACTICS[tactic],
@@ -522,9 +524,21 @@ function riskModel(s, c, side, tactic, quality, sig, reading) {
     mult *= fx.sig;
     acts.unshift(sourceName(a, "sig"));
   }
+  // The club's own drama: a set-up throw, a roaring crowd and a final it has lost before.
+  const rhythm = side === "home" && !!entrant(s, side)?.rhythm;
+  if (rhythm) {
+    mult *= RHYTHM.mark;
+    acts.push("In rhythm");
+  }
+  if (side === "home" && c.m.grit) mult *= 1 + GRIT_STEP * c.m.grit;
+  if (roar) {
+    mult *= ROAR.mark;
+    acts.unshift("Crowd Roar");
+  }
   const focus = a.stats[3], mastery=masteryOf(a,c.ev);
   const baseFoul={shot:0.075,discus:0.14,hammer:0.125,jav:0.12}[c.ev];
   let foul = Math.max(0.015,baseFoul-mastery*0.00065-focus*0.0002) * T.foul * fx.foul * (leading && fx.leading !== 1 ? 0.5 : 1) * (afterFoul && fx.afterFoul !== 1 ? 0.7 : 1);
+  foul *= (rhythm ? RHYTHM.foul : 1) * (roar ? ROAR.foul : 1);
   foul *= quality === "perfect" ? 0.6 : quality === "poor" ? 1.5 : 1;
   foul = clamp(foul, 0.01, 0.5);
   if (sig || (first && fx.safeFirst)) foul = 0;
@@ -537,18 +551,19 @@ function riskModel(s, c, side, tactic, quality, sig, reading) {
   if (!sig && !(first && fx.safeFirst)) foul = clamp(foul * (sky.foul || 1) * windFoul(c.ev, c.m.wind, windSpeed), 0.01, 0.5);
   const raw = P * mean * qm * mult * windEffect(c.ev, c.m.wind, windSpeed, mastery) * (sky.mark || 1),
     metres = (z) => realMark(c.ev, raw * (1 + z * sd));
-  return { foul, sd, raw, metres, center: metres(0), low: metres(-1.6), high: metres(1.6), acts, fx, P: realMark(c.ev, P), target:c.target };
+  return { foul, sd, raw, metres, center: metres(0), low: metres(-1.6), high: metres(1.6), acts, fx, rhythm, P: realMark(c.ev, P), target:c.target };
 }
 
-function throwFor(s, side, tactic, quality, sig) {
+function throwFor(s, side, tactic, quality, sig, roar = false) {
   const m = s.match,
     c = context(s, side),
     a = c.athlete;
   if (sig && !canSignature(s, side)) sig = false;
+  roar = roar && side === "home" && roarReady(s);
   // The gauge beside the sector: every throw meets its own gust.
   const blowing = windFelt(c.ev) && m.wind && m.wind !== "calm",
     reading = !blowing ? null : m.windSpeed == null ? 2 : gust([m.id, c.i, side, a.id, c.k].join(":"), m.windSpeed);
-  const r = riskModel(s, c, side, tactic, quality, sig, reading ?? undefined);
+  const r = riskModel(s, c, side, tactic, quality, sig, reading ?? undefined, roar);
   const foul = random(s) < r.foul,
     z = clamp(gauss(s), -2.4, 2.4),
     flightDistance = +r.metres(z).toFixed(2),
@@ -561,6 +576,8 @@ function throwFor(s, side, tactic, quality, sig) {
   const previousRow = beforeBoard.find(e => e.side === side && e.id === a.id);
   const beforeMargin=beforeBoard.reduce((n,e)=>n+(e.side===side?1:-1)*e.points,0);
   c.own.push(mark);
+  // Banking a clean mark sets up this thrower's next attempt; any other throw uses the rhythm up.
+  if (side === "home" && m.roar != null) entrant(s, side).rhythm = tactic === "safe" && !foul;
   const afterBoard = c.m.rotation ? fieldLeaderboard(s,c.i) : [];
   const row = afterBoard.find(e => e.side === side && e.id === a.id);
   const swing=c.m.rotation?afterBoard.reduce((n,e)=>n+(e.side===side?1:-1)*e.points,0)-beforeMargin:0;
@@ -594,7 +611,7 @@ function throwFor(s, side, tactic, quality, sig) {
   // Reaching the championship standard during a league duel, for the first time this league.
   const standard = m.kind === "league" && championshipBooking(s) ? qualifyingStandard(s, c.ev) : null;
   const madeStandard = standard != null && mark != null && mark >= standard && Math.max(qualifyingMark(s, a.id, c.ev), best(c.own.slice(0, -1)) || 0) < standard;
-  return {
+  const thrown = {
     type: "throw",
     side,
     event: c.ev,
@@ -612,6 +629,8 @@ function throwFor(s, side, tactic, quality, sig) {
     tactic,
     quality,
     signature: !!sig,
+    roar,
+    lastAttempt: c.left === 1,
     activations: r.acts.filter(Boolean),
     newPb,
     worldRecord: worldRecordBroken,
@@ -635,6 +654,8 @@ function throwFor(s, side, tactic, quality, sig) {
     madeStandard,
     improvement: mark != null && c.ownBest != null ? Math.max(0, mark - c.ownBest) : 0,
   };
+  recordShow(s, thrown);
+  return thrown;
 }
 function autoQuality(s, a) {
   return effects(s, a).perfect && random(s) < 0.3 ? "perfect" : "good";
@@ -648,6 +669,12 @@ function shouldAutoSig(s, side) {
     return false;
   }
   return c.left === 1 || (c.oppBest != null && (c.ownBest == null || c.ownBest < c.oppBest) && c.left <= 2);
+}
+// Athletes left to themselves save the crowd for a late throw that can move them up.
+function shouldAutoRoar(s) {
+  if (!roarReady(s)) return false;
+  const c = context(s, "home");
+  return c.left <= 2 && c.target?.mark != null && c.target.mark <= projected(s) * 1.06;
 }
 
 // Advance one presentable beat. Returns null while waiting for the coach.
@@ -749,7 +776,7 @@ function advanceFieldMatch(s) {
   if(!m.started[m.eventIndex]){m.started[m.eventIndex]=true;return m.last={type:"eventStart",event:EVENT_IDS[m.eventIndex],eventIndex:m.eventIndex,home:homeAthlete(s).id,away:rivalAthlete(s).id};}
   if(turn.side==="home"&&needsDecision(s)){m.phase="decide";return m.last={type:"decide",clutch:isClutch(s),eventIndex:m.eventIndex,recommended:autoTactic(s),target:fieldTarget(s)};}
   const a=turn.side==="home"?homeAthlete(s):rivalAthlete(s);
-  return m.last=throwFor(s,turn.side,autoTactic(s,turn.side),turn.side==="home"?autoQuality(s,a):"good",shouldAutoSig(s,turn.side));
+  return m.last=throwFor(s,turn.side,autoTactic(s,turn.side),turn.side==="home"?autoQuality(s,a):"good",shouldAutoSig(s,turn.side),turn.side==="home"&&shouldAutoRoar(s));
 }
 function closeEvent(s, i) {
   const m = s.match;
@@ -785,11 +812,11 @@ function closeEvent(s, i) {
       m.last = beat;
       return beat;
 }
-export function decideThrow(s, tactic = "balanced", quality = "good", sig = false) {
+export function decideThrow(s, tactic = "balanced", quality = "good", sig = false, roar = false) {
   const m = s.match;
   if (!m || m.phase !== "decide" || !TACTICS[tactic]) return null;
   m.phase = "live";
-  const beat = throwFor(s, "home", tactic, quality, sig);
+  const beat = throwFor(s, "home", tactic, quality, sig, roar);
   m.last = beat;
   return beat;
 }
@@ -797,7 +824,7 @@ export function decideThrow(s, tactic = "balanced", quality = "good", sig = fals
 export function simulateMatch(s) {
   const m = s.match;
   for (let guard = 0; m && m.phase !== "complete" && guard < 600; guard++) {
-    if (m.phase === "decide") decideThrow(s, autoTactic(s, "home"), "good", shouldAutoSig(s, "home"));
+    if (m.phase === "decide") decideThrow(s, autoTactic(s, "home"), "good", shouldAutoSig(s, "home"), shouldAutoRoar(s));
     else advanceMatch(s);
   }
   return m?.phase === "complete";
@@ -942,7 +969,10 @@ export function settleMatch(s) {
     if (podiumMoney) { s.money += podiumMoney; rewards.money += podiumMoney; rewards.podium = { place, money: podiumMoney }; ledgerAdd(s, "money", "Championship placings", podiumMoney); }
     if (place) rewards.teamPlace = place;
   }
-  rewards.insights = meetInsights(s,rewards.pbs.length + rewards.divisionRecords.filter((r) => r.home).length + 3 * rewards.worldRecords.length);
+  if (m.leagueChampionship) rewards.grit = settleGrit(s, win);
+  settleDare(s, rewards);
+  if (rewards.dare?.done) fans += rewards.dare.prize.fans;
+  rewards.insights = (rewards.dare?.prize?.insights || 0) + meetInsights(s,rewards.pbs.length + rewards.divisionRecords.filter((r) => r.home).length + 3 * rewards.worldRecords.length);
   rewards.fans = Math.round(fans);
   s.fans += rewards.fans;
   ledgerAdd(s, "fans", "World records", 400 * rewards.worldRecords.length);

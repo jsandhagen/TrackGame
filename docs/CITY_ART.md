@@ -249,3 +249,18 @@ Run `npm run dev` and open `/scripts/city-study.html`. It renders the whole prod
 - [SLYNYRD Pixelblog 14: Cityscapes](https://www.slynyrd.com/blog/2019/2/23/pixelblog-14-cityscapes) and [Pixelblog 6: Light and Shadow](https://www.slynyrd.com/blog/2018/6/15/pixelblog-6-light-and-shadow).
 - [Pedro Medeiros' tutorials on Lospec](https://lospec.com/pixel-art-tutorials/author/pedro-medeiros) and [Lospec, Pixel art outlines part 2: using color](https://lospec.com/articles/pixel-art-outlines-part-2-using-color).
 - [Pixnote, Shading & Lighting](https://pixnote.net/en/learn/shading) and [Pixel Joint, A Wee Tutorial](https://pixeljoint.com/projects/wee/tutorial.asp).
+
+## Life at the buildings
+
+The buildings are baked scenery; the people and small goings-on around them are drawn live by `src/render/facility-life.js` and sorted by depth with everyone else.
+
+- **Every type has its own staff and habits.** The groundskeeper sweeps outside the clubhouse, a waiter carries a tray to the café tables, the workshop door is up with the forge going, a bather swims lengths at the spa, someone is always on the institute's treadmill, and the library has a cat.
+- **Higher levels are busier.** Level 2 and 3 add people, a second lifter, taller fountain jets, a speed readout at the testing centre and so on.
+- **Callers** walk from the pavement to the door, stay a while and come out with what they went for: a coffee, a kit bag, books, a towel. More come when the club is busy.
+- **Weather, season and hour matter.** Rain sends the staff in and brings out umbrellas, winter puts a snowman in the garden, and after dark the windows come on one by one with shadows crossing behind them.
+- **Building work** (`buildingWorks`) hides a new building or level behind sheeting and scaffold with two builders hammering for under two seconds, then drops the sheet.
+- **The Build window** draws the same art through `src/render/facility-card.js`. Thumbnails are still; the building being looked at has its people moving.
+
+None of this is saved or random: it is a function of the clock and the plot (`hash`), so it never touches the game's own dice. Buildings off screen are skipped, and Reduce motion holds everyone still and skips the building work.
+
+To add life to a new type, add an entry to `LIFE`. `tests/training-scene.test.js` fails if a facility has none.

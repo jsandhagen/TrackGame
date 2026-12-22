@@ -1,10 +1,11 @@
 import { canvas, rect, poly, ellipse, ring, line, shade, hash, px, mix } from "./pixel.js";
-import { text, fit } from "./font.js";
+import { text, fit, inked } from "./font.js";
+import { mascot } from "./mascots.js";
 import { figure, sprite, shadow, athleteLook, gripOf, OX, OY } from "./sprites.js";
-import { EVENTS, EVENT_IDS, LEAGUES, trackColorOf, styleOf, roofColorOf } from "../game-content.js";
-import { homeAthlete, rivalAthlete, best, meetVenue, stadiumCrowd, fieldLeaderboard, scoreboard, worldRecord, rawMark, matchClub, rivalClubFor, championshipClubs, formOf, divisionOf } from "../domain/game.js";
+import { EVENTS, EVENT_IDS, LEAGUES, trackColorOf, styleOf, roofColorOf, rivalMascot } from "../game-content.js";
+import { homeAthlete, rivalAthlete, best, meetVenue, stadiumCrowd, fieldLeaderboard, scoreboard, worldRecord, rawMark, matchClub, rivalClubFor, championshipClubs, formOf, divisionOf, roarShown, ROAR_FULL } from "../domain/game.js";
 import { throwMotion, throwReleasePoint, recoveryStyle, flopsForward, approachSpeed } from "./throw-motion.js";
-import { beatDuration, CUTIN_MS, SETUP_MS, hasCutIn, throwOffset, throwTiming, throwPhase, flightPoint, throwResult, celebrates, usesRunway, LANDING_HOLD_MS, CELEBRATION_MS } from "./meet-presentation.js";
+import { beatDuration, CUTIN_MS, SETUP_MS, hasCutIn, throwOffset, throwTiming, throwPhase, flightPoint, throwResult, celebrates, usesRunway, clapsFor, clapTimes, LANDING_HOLD_MS, CELEBRATION_MS } from "./meet-presentation.js";
 import { SCENE_HEIGHT, THROW_ORIGIN, GROUND_SLOPE, AIRSPACE, METRE_PX, throwingSector, meetCamera } from "./meet-geometry.js";
 import { frameShot, clampCamera, throwShot, eventShot, createBroadcastCamera, FLIGHT_LEAD_MS, RUN_LEAD_MS } from "./meet-camera.js";
 export { beatDuration, CUTIN_MS } from "./meet-presentation.js";
@@ -559,7 +560,21 @@ function stadiumBase(s, ev, venue) {
   return c;
 }
 
-function drawCrowd(g, s, m, now, cheer, venue, from = 0, to = W) {
+// The card display: the home end holds up coloured cards that spell the club's name, sweeping
+// across the stand from the circle. Smaller stands, too shallow for letters, make stripes.
+const TIFO_MS = 550;
+const tifoWord = (name) => name.split(/[\s&]+/).find((w) => w.length > 2)?.slice(0, 8).toUpperCase() || name.slice(0, 8).toUpperCase();
+function tifoCard(s, venue, r, x, sweep) {
+  if (x > W * (venue.home ? 0.7 : 0.4) || Math.abs(x - O.x) / 520 > sweep) return null;
+  const { primary, secondary } = s.colors, word = tifoWord(s.clubName), letters = venue.grand >= 2 && r < 10,
+    // The name repeats along the stand, so it is in the frame wherever the thrower stands.
+    span = measure(word) + 5, col = (((Math.round((x - O.x) / 5) + 9) % span) + span) % span;
+  if (letters) return inked(word, col, r - 1) ? secondary : primary;
+  return Math.floor((col + r) / 4) % 2 ? secondary : primary;
+}
+// show: how loud the home end is. wave runs a Mexican wave, clap raises every hand at once, tifo
+// (0 to 1) is how far the card display has spread.
+function drawCrowd(g, s, m, now, cheer, venue, from = 0, to = W, show = {}) {
   const density = venue.crowd;
   const skins = ["#f0c6a0", "#e2b08a", "#c98f66", "#a06a48", "#7a4e36"];
   seatRows(venue).forEach(([y, x0, x1, fill], r) => {
@@ -568,7 +583,8 @@ function drawCrowd(g, s, m, now, cheer, venue, from = 0, to = W) {
       if (hash(col * 13 + r * 7 + 1) > density * fill) continue;
       const x = x0 + col * 5 + (r % 2) * 2,
         home = x < W * (m.home ? 0.7 : 0.4),
-        jump = cheer && (home || cheer === "all") && hash(col + r * 99 + Math.floor(now / 160)) > 0.45 ? 2 : 0;
+        waving = show.wave && home && Math.abs(((x - now * 0.22) % 620 + 620) % 620 - 310) < 22,
+        jump = waving ? 3 : cheer && (home || cheer === "all") && hash(col + r * 99 + Math.floor(now / 160)) > 0.45 ? 2 : 0;
       if (venue.grand >= 3 && y < 34 && x > W / 2 - 40 && x < W / 2 + 40) continue;
       // Leave the stairways clear.
       const aisle = venue.grand === 1 ? 80 : 96;
@@ -576,8 +592,15 @@ function drawCrowd(g, s, m, now, cheer, venue, from = 0, to = W) {
       // At your own ground most of the home end wears the club's colours.
       const share = home && venue.club ? 0.82 : 0.6;
       const shirt = hash(col + r * 31) < share ? (home ? (hash(col * r) < 0.5 ? s.colors.primary : s.colors.secondary) : m.color) : ["#f4efe2", "#e07a5a", "#5a8ad0", "#f0c060"][Math.floor(hash(col + r) * 4)];
+      const card = show.tifo > 0 && tifoCard(s, venue, r, x0 + col * 5, show.tifo);
+      if (card) continue;
       rect(g, x, y - 3 + 2 - jump, 3, 3, shirt);
       rect(g, x, y - 3 - jump, 3, 2, skins[Math.floor(hash(col * 7 + r) * skins.length)]);
+      // Hands together overhead for the slow clap, up in the air as the wave goes by.
+      if (home && (show.clap || waving)) {
+        rect(g, x + (show.clap ? 1 : 0), y - 6 - jump, show.clap ? 2 : 3, 2, skins[1]);
+        continue;
+      }
       if (home && venue.club) {
         const fan = hash(col * 5 + r * 3);
         // A few home fans wave flags all meet; when the club scores, scarves go up.
@@ -596,6 +619,12 @@ function drawCrowd(g, s, m, now, cheer, venue, from = 0, to = W) {
       if (jump && hash(col * 3 + r) > 0.7) rect(g, x - 1, y - 5 - jump, 1, 2, skins[1]);
       // Camera flashes in the big venues at night.
       if (venue.grand >= 3 && venue.time === "night" && hash(col * 17 + r + Math.floor(now / 90)) > 0.997) rect(g, x, y - 4, 2, 2, "#ffffff");
+    }
+    // Cards fill the row edge to edge, empty seats and stairs included: they were laid out before.
+    if (show.tifo > 0 && fill > 0.4) for (let x = Math.max(x0, Math.floor((from - x0) / 5) * 5 + x0); x < Math.min(x1, to); x += 5) {
+      if (venue.grand >= 3 && y < 34 && x > W / 2 - 40 && x < W / 2 + 40) continue;
+      const card = tifoCard(s, venue, r, x, show.tifo);
+      if (card) rect(g, x, y - 4, 5, 6, hash(x + r * 57 + Math.floor(now / 260)) > 0.93 ? shade(card, 0.18) : card);
     }
   });
 }
@@ -815,13 +844,44 @@ export function createStadium(cv) {
     g.drawImage(base, 0, 0);
     const reacting = beat?.type === "throw" && landed && el < beatDuration(beat) && beat.mark != null && beat.side === "home" && (beat.newPb || beat.scoringSwing > 0);
     const cheer = reacting || (beat?.type === "eventEnd" && beat.h > beat.a) || (beat?.type === "complete" && beat.win) ? "home" : beat?.type === "meetStart" ? "all" : null;
+    // The home end's own show: a restless wave as the meter fills, the slow handclap before a
+    // throw it has been asked to lift, and the cards for a Crowd Roar.
+    const claps = clapsFor(beat) && tt >= 0 && tt < timing.releaseAt,
+      roaring = beat?.type === "throw" && beat.roar && tt < timing.landAt + 2200,
+      hidden = beat?.type === "throw" && !landed ? {} : null;
+    const show = {
+      clapping: claps,
+      clap: claps && !view.reduced && clapTimes(timing.releaseAt).some((t) => tt >= t && tt < t + 120),
+      wave: !view.reduced && !claps && !roaring && (m.roar == null ? 0 : roarShown(s, hidden)) >= ROAR_FULL * 0.6,
+      tifo: roaring ? (view.reduced ? 1 : Math.min(1, Math.max(0, el) / TIFO_MS)) : 0,
+    };
     // Preparation can cut back across the field; include the circle's crowd on that first frame.
     const preparing = (view.pace || 1) < 2 && (beat?.type === "decide" || (beat?.type === "throw" && tt < timing.releaseAt)),
       crowdHalf = preparing ? view2.width / 2 + 180 : cam ? view2.width / (2 * cam.z) + 180 : W,
       crowdX = preparing ? O.x : cam?.x ?? W / 2;
     // A javelin preparation opens at the top of the runway, well behind the arc.
-    drawCrowd(g, s, m, now, cheer, venue, preparing && ev === "jav" ? 0 : crowdX - crowdHalf, crowdX + crowdHalf);
-    homeBanners(g, s, venue);
+    drawCrowd(g, s, m, now, cheer, venue, preparing && ev === "jav" ? 0 : crowdX - crowdHalf, crowdX + crowdHalf, show);
+    if (!show.tifo) homeBanners(g, s, venue);
+    // The mascots work the touchline between the track and the circle: yours by the ring, the
+    // visitors' (or hosts') further along.
+    const mood = (side) => {
+      if (beat?.type === "throw" && landed && sinceLand < 2600 && el < 1e8) {
+        if (beat.side === side) return beat.mark == null ? "sad" : big || beat.newPb || beat.improvement > 0 ? "cheer" : "idle";
+        return beat.tookLead ? "sad" : "idle";
+      }
+      if (beat?.type === "eventEnd") return (side === "home" ? beat.h > beat.a : beat.a > beat.h) ? "cheer" : "idle";
+      return beat?.type === "meetStart" ? "cheer" : "idle";
+    };
+    const mine = styleOf(s).mascot, still = view.reduced,
+      my = 164, mx = O.x - (ev === "jav" ? 86 : 54);
+    const act = (side, id, colors, x) => {
+      const clapping = side === "home" && show.clapping, pose = clapping ? "clap" : mood(side),
+        frame = still ? 0 : clapping ? +show.clap : Math.floor(now / (pose === "cheer" ? 190 : 520) + (side === "home" ? 0 : 1)) % 2;
+      shadow(g, x, my, 7);
+      mascot(g, id, colors, x, my, { pose, frame, scale: 1.5 });
+    };
+    act("home", mine, s.colors, mx);
+    if (!m.leagueChampionship) act("away", rivalMascot(m.name, mine), { primary: m.color, secondary: "#f4efe2" }, mx + 190);
     // Flashbulbs pop in the stands after a big throw.
     if (big && !view.reduced && sinceLand >= 0 && sinceLand < (celebrates(beat) ? LANDING_HOLD_MS + CELEBRATION_MS : 1600))
       for (let n = 0; n < 9; n++) {
@@ -1073,7 +1133,12 @@ export function createStadium(cv) {
         focus.ground = [gx, gy];
         const sh = Math.max(2, 4.5 - height / 20);
         ellipse(g, gx, gy, sh + 1, Math.max(1, sh / 2), `rgba(20,40,20,${Math.max(0.4, 0.6 - height / 200).toFixed(2)})`);
-        for (let k = 1; k < 7; k++) {
+        // A Crowd Roar throw burns gold, shedding sparks.
+        if (beat.roar) for (let k = 1; k < 16; k++) {
+          const [qx, qy] = pos(Math.max(0, f - k * 0.018));
+          ellipse(g, qx, qy, Math.max(1, 5 - k * 0.28), Math.max(1, 5 - k * 0.28), `rgba(255,${200 - k * 7},70,${(0.6 - k * 0.036).toFixed(2)})`);
+          if (!view.reduced && k % 3 === 0) rect(g, qx + (hash(k + Math.floor(now / 60)) - 0.5) * 16, qy + hash(k * 3 + Math.floor(now / 60)) * 14, 2, 2, "#ffe9a0");
+        } else for (let k = 1; k < 7; k++) {
           const [tx2, ty2] = pos(Math.max(0, f - k * 0.025)), [tx1, ty1] = pos(Math.max(0, f - (k - 1) * 0.025));
           line(g, tx1, ty1, tx2, ty2, `rgba(255,255,255,${(0.55 - k * 0.08).toFixed(2)})`, k < 3 ? 2 : 1);
         }
@@ -1140,7 +1205,7 @@ export function createStadium(cv) {
       lastMarkBoard(h, view.lastMark, { y: Math.round(aTop + 8), club: sideColor(view.lastMark) });
     if (hasCut && el >= SETUP_MS && el < SETUP_MS + CUTIN_MS) {
       const a = beat.side === "home" ? home : rival;
-      cutin(h, a, beat.side === "home" ? s.colors : rivalColors, beat.name, beat.activations[0] + (beat.activations.length > 1 ? " +" + (beat.activations.length - 1) : ""), (el - SETUP_MS) / CUTIN_MS, beat.side === "home" ? s.colors.secondary : m.color, Math.round(aTop + 56));
+      cutin(h, a, beat.side === "home" ? s.colors : rivalColors, beat.name, beat.activations[0] + (beat.activations.length > 1 ? " +" + (beat.activations.length - 1) : ""), (el - SETUP_MS) / CUTIN_MS, beat.side === "home" ? s.colors.secondary : m.color, Math.round(aTop + (beat.roar && !view.reduced ? view2.height * 0.62 : 56)));
     }
     weatherFx(h, venue, now, view.reduced, LH);
     // Beat banners.
@@ -1194,9 +1259,12 @@ export function createStadium(cv) {
     let shot = { rect: null, rate: 3 };
     // Fast and very fast hold one steady frame per event (the whole sector from the circle); the
     // close-ups, the chase and the celebrations are for watch speed.
-    const thrown = beat?.type === "throw", fast = (view.pace || 1) >= 2;
+    const thrown = beat?.type === "throw", fast = (view.pace || 1) >= 2,
+      // A Crowd Roar cuts to the home end holding up its cards, then pushes in on the thrower.
+      crowdShot = thrown && beat.roar && tt < 0 && !view.reduced && !fast;
     // The javelin's overview starts from the top of the runway so the approach is in the frame.
     if (fast && (thrown || beat?.type === "decide")) shot = eventShot(focus.start || focus.origin, sector.point(SPAN)[0], upperY);
+    else if (crowdShot && focus.thrower) shot = throwShot("crowd", focus);
     else if (thrown && focus.thrower && tt < timing.releaseAt)
       // Reduced motion holds one frame: the whole runway for a javelin, the circle otherwise.
       shot = !view.reduced ? throwShot("thrower", focus) : ev === "jav" ? throwShot("runway", focus) : throwShot("thrower", { thrower: [O.x, O.y] });
@@ -1209,7 +1277,7 @@ export function createStadium(cv) {
     const target = shot.rect ? frameShot(shot.rect, view2, shot.cap) : clampCamera({ x: W / 2, y: H / 2, z: 1 }, view2),
       size = [cw, ch, W].join(),
       preparation = !fast && focus.thrower && (beat?.type === "decide" || (thrown && tt < timing.releaseAt))
-        ? [bi, beat.athleteId ?? active?.id, beat.side ?? "home", beat.attempt ?? m.homeMarks[bi].length].join(":") : null;
+        ? [bi, beat.athleteId ?? active?.id, beat.side ?? "home", beat.attempt ?? m.homeMarks[bi].length, thrown && beat.roar ? "roar" : ""].join(":") : null;
     const next = directCamera(target, view2, { now, size, shot, preparation, pace: view.pace || 1, reduced: view.reduced }),
       { dt, cut } = next;
     cam = next.camera;

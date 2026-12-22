@@ -84,6 +84,7 @@ export * from "./venues.js";
 export * from "./invitational.js";
 export * from "./world.js";
 export * from "./honours.js";
+export * from "./showtime.js";
 import { invitationDay, closeInvitation, ensureInvitations } from "./invitational.js";
 import { ensureCustom } from "./customize.js";
 import { WEATHER, weatherToday, weatherTrainFactor, weatherSeedFrom } from "./calendar.js";

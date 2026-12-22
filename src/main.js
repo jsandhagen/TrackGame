@@ -9,12 +9,14 @@ import { STAT_NAMES, trackColorOf, styleOf, ITEMS, SKILLS, FACILITIES, STADIUM, 
 import * as P from "./ui/pages.js";
 import { createWorld } from "./render/world.js";
 import { createStadium } from "./render/stadium.js";
-import { beatDuration, SETUP_MS, CUTIN_MS, LANDING_HOLD_MS, celebrates, hasCutIn, throwOffset, throwTiming, advanceBeatClock } from "./render/meet-presentation.js";
+import { beatDuration, SETUP_MS, CUTIN_MS, LANDING_HOLD_MS, celebrates, hasCutIn, throwOffset, throwTiming, advanceBeatClock, clapsFor, clapTimes } from "./render/meet-presentation.js";
 import { playTraining } from "./render/training.js";
 import { portrait as paintPortrait } from "./render/portrait.js";
+import { paintMascot } from "./render/mascots.js";
 import { paintIcon } from "./render/icons.js";
 import { installIcons, ico } from "./render/uiicons.js";
-import { drawFacility } from "./render/buildings.js";
+import { drawFacilityCard } from "./render/facility-card.js";
+import { athleteLook } from "./render/sprites.js";
 import { canvas as makeCanvas } from "./render/pixel.js";
 import { sfx, unlockAudio, setSound } from "./render/audio.js";
 import { slotStore, activeSlot, setActiveSlot, touchSlot, listSlots, clearSlot } from "./platform/slots.js";
@@ -267,15 +269,25 @@ function quickAction() {
   }
   shell.hidden = !shell.children.length;
 }
-const buildingCache = new Map();
-function buildingImage(key) {
-  const k = key + state.colors.primary;
-  if (buildingCache.has(k)) return buildingCache.get(k);
-  const [type, level] = key.split(":"),
-    c = makeCanvas(104, 66);
-  drawFacility(c.getContext("2d"), type, +level, 0, 6, { season: 1, colors: state.colors });
-  buildingCache.set(k, c);
-  return c;
+// Buildings in the Build window: thumbnails are still, and the one being looked at (data-live) has its
+// people going about. One loop serves whichever live pictures are on the page, and stops with the last.
+let livePictures = 0;
+function paintBuilding(c, now = 1200) {
+  const g = c.getContext("2d"), [type, level] = c.dataset.building.split(":"), live = "live" in c.dataset;
+  g.imageSmoothingEnabled = false;
+  drawFacilityCard(g, type, +level, now, { colors: state.colors, season: G.seasonOfDay(state.day), weather: G.weatherToday(state), people: live, calm: reduced() });
+}
+function runLivePictures() {
+  cancelAnimationFrame(livePictures);
+  let last = 0;
+  const frame = (now) => {
+    const live = document.querySelectorAll("canvas[data-building][data-live]");
+    if (!live.length || reduced()) return;
+    // Fifteen frames a second is plenty for pixel people and easy on a phone.
+    if (now - last > 64) (last = now), live.forEach((c) => c.offsetParent && paintBuilding(c, now));
+    livePictures = requestAnimationFrame(frame);
+  };
+  livePictures = requestAnimationFrame(frame);
 }
 function athleteById(id) {
   return state.roster.find((a) => a.id === id) || state.prospects.find((a) => a.id === id) || state.pendingEvent?.data?.athlete;
@@ -307,13 +319,10 @@ function paint(root) {
       cl = G.clubById(state, club);
     if (cl?.athletes[i]) paintPortrait(c, cl.athletes[i], { primary: cl.color, secondary: "#f4efe2" }, { bib: !!cl.athletes[i].elite });
   });
+  root.querySelectorAll("canvas[data-mascot]").forEach((c) => paintMascot(c, c.dataset.mascot, state.colors, c.dataset.pose));
   root.querySelectorAll("canvas[data-icon]").forEach((c) => paintIcon(c, c.dataset.icon));
-  root.querySelectorAll("canvas[data-building]").forEach((c) => {
-    const g = c.getContext("2d");
-    g.imageSmoothingEnabled = false;
-    g.clearRect(0, 0, c.width, c.height);
-    g.drawImage(buildingImage(c.dataset.building), 0, 0, c.width, c.height);
-  });
+  root.querySelectorAll("canvas[data-building]").forEach((c) => paintBuilding(c, performance.now()));
+  if (root.querySelector("canvas[data-live]")) runLivePictures();
   root.querySelectorAll("canvas[data-secret]").forEach((c) => paintPortrait(c, { look: SECRETS[c.dataset.secret].look, rank: 4 }, state.colors));
   root.querySelectorAll("canvas[data-helper]").forEach((c) => paintPortrait(c, { look: HELPER_LOOK }, state.colors, { role: "helper" }));
   root.querySelectorAll("canvas[data-elite]").forEach((c) => {
@@ -627,14 +636,15 @@ function runTraining(ids, drill) {
     drill,
     athletes: session.results.map((r) => {
       const a = state.roster.find((x) => x.id === r.id);
-      return { a, quality: r.quality, gains: r.gains, event: a.trainingEvent || a.event };
+      return { a, quality: r.quality, gains: r.gains, event: a.trainingEvent || a.event, form: G.formOf(a, a.trainingEvent || a.event) };
     }),
     colors: state.colors,
-    ctx: { gymLevel: G.facilityLevel(state, "gym"), trackColor: trackColorOf(Math.max(2, state.stadium.track), styleOf(state).track) },
+    ctx: trainingContext(session),
     reduced: reduced(),
     chemistry: session.chemistry,
     upgrade: session.tierUp ? session.levelUp : null,
     onChemistry: () => sfx("combo"),
+    onBeat: (sound) => sfx(sound),
     onReveal() {
       results.classList.add("show");
       dlg.querySelector(".stage-tap")?.remove();
@@ -645,6 +655,17 @@ function runTraining(ids, drill) {
   });
   cv.onclick = () => player.skip();
   dlg.addEventListener("close", () => player.stop(), { once: true });
+}
+// What the stage shows of the club: the step the session was run at, how well equipped its rooms are,
+// today's season and weather outside, and teammates who weren't picked getting on with their work.
+function trainingContext(session) {
+  const busy = new Set(session.results.map((r) => r.id)),
+    crew = state.roster.filter((a) => !busy.has(a.id) && !a.injury).slice(0, 3).map((a) => athleteLook(a, state.colors));
+  return {
+    tier: G.tierOf(session.level - (session.tierUp ? 1 : 0)), crew, mascot: styleOf(state).mascot,
+    gymLevel: G.facilityLevel(state, "gym"), indoor: G.facilityLevel(state, "indoor"), testing: G.facilityLevel(state, "testing"), stands: state.stadium.stands,
+    trackColor: trackColorOf(Math.max(2, state.stadium.track), styleOf(state).track), season: G.seasonOfDay(state.day), sky: G.weatherToday(state) === "sunny" ? "clear" : G.weatherToday(state),
+  };
 }
 // Use a consumable and show what it did.
 function applyItem(item, aid) {
@@ -762,7 +783,7 @@ function doDay(now) {
 const tips = { queue: [], shownAt: 0, timer: 0 };
 function meetTip(id) {
   // Settled clubs (past the run of club-system introductions) have seen it all.
-  if (id !== "champs" && !G.nextIntroduction(state)) return;
+  if (!["champs", "roar"].includes(id) && !G.nextIntroduction(state)) return;
   if ((state.settings.meetTips || []).includes(id) || tips.queue.includes(id)) return;
   tips.queue.push(id);
   showTip();
@@ -796,6 +817,8 @@ function startBeat(beat) {
     view.hide = { side: beat.side, eventIndex: beat.eventIndex, attempt: beat.attempt };
     const offset = throwOffset(beat), timing = throwTiming(beat);
     if (hasCutIn(beat)) cue(SETUP_MS, () => sfx("skill"));
+    if (beat.roar) cue(0, () => sfx("roar"));
+    if (clapsFor(beat)) for (const at of clapTimes(timing.releaseAt)) cue(offset + at, () => sfx("clap"));
     cue(offset + timing.releaseAt, () => sfx("whoosh"));
     if (hasCutIn(beat)) cue(SETUP_MS + CUTIN_MS, () => meetTip("skill"));
     cue(offset + timing.landAt, () => {
@@ -804,6 +827,7 @@ function startBeat(beat) {
       view.lastMark = beat;
       meetTip(beat.foul ? "foul" : "field");
       sfx(beat.mark == null ? "foul" : "land");
+      if (beat.roarFilled) meetTip("roar");
       if (beat.side === "home" && beat.mark != null && (beat.newPb || beat.leading || beat.scoringSwing>0)) sfx("cheer");
       if (beat.worldRecord) {
         sfx("win");
@@ -869,11 +893,12 @@ function pumpMeet(dt) {
   if (beat) startBeat(beat);
 }
 function decide(tactic, quality = "good") {
-  const beat = G.decideThrow(state, tactic, quality, view.sig),
+  const beat = G.decideThrow(state, tactic, quality, view.sig, view.roar),
     speed = view.throwSpeed;
   view.throwSpeed = null;
   if (beat && speed && speed !== view.meetSpeed) view.beatSpeed = { beat, speed };
   view.sig = false;
+  view.roar = false;
   view.meter = null;
   view.meetPaused = false;
   if (beat) {
@@ -1008,6 +1033,14 @@ $("#app").addEventListener("click", async (e) => {
       break;
     case "throw-speed":
       view.throwSpeed = playbackSpeed(+b.dataset.speed);
+      break;
+    case "roar":
+      view.roar = !view.roar && G.roarReady(state);
+      if (view.roar) sfx("cheer");
+      break;
+    case "dare":
+      G.takeDare(state, +b.dataset.level);
+      if (G.chosenDare(state)) sfx("stamp");
       break;
     case "tactic":
       if (state.match?.phase !== "decide") return;
@@ -1387,7 +1420,7 @@ function confirmBuild(i, type) {
   const before = snapshot();
   if (!G.build(state, i, type)) return toast("That can't be built here right now.", "warn");
   closeWindow();
-  world.flashPlot(i, "BUILT!");
+  world.flashPlot(i, "BUILT!", { build: true });
   sfx("build");
   toast("The " + FACILITIES[type].name + " is open!", "info", "build2");
   announce(before);
@@ -1398,7 +1431,7 @@ function confirmUpgrade(i) {
   const before = snapshot();
   if (!G.upgrade(state, i)) return toast("That upgrade isn't available right now.", "warn");
   closeWindow();
-  world.flashPlot(i, "LEVEL " + state.plots[i].level + "!");
+  world.flashPlot(i, "LEVEL " + state.plots[i].level + "!", { build: true });
   sfx("build");
   announce(before);
   save();

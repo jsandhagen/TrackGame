@@ -106,4 +106,6 @@ Existing careers keep their personal bests, club records and world records: noth
 
 Before the lower distances, the engaged bot over full careers (`node scripts/rating-audit.mjs engaged 6 30`) won finals: National 3 100%, National 1 55%, Continental 50%, International 29%, World Tour 13%, Diamond 36%. Four of six careers win the Diamond title within 30 seasons (median season 26); before the depth changes none did. The growth curve is unchanged: no 90+ OVR athletes entering National 3.
 
-Still open: whether the top finals are now too hard (see the side effect above), and whether late finals feel fair to a human. These are scripted bots, not people: they show the shape of the curve, not human campaign length.
+The Crowd Roar, rhythm and unfinished business have since eased the top finals, and District to National 3 rivals throw a little further: all eight engaged careers now win Diamond, in seasons 20–27. The tables above predate that change; see [showtime](SHOWTIME.md).
+
+Still open: whether late finals feel fair to a human. These are scripted bots, not people: they show the shape of the curve, not human campaign length.

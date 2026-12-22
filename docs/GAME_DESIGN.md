@@ -52,7 +52,7 @@ Learn with SP, equip into rank-limited slots (1–3). Categories: training (stat
 
 Four events; each pairs your athlete with a rival club athlete. In each round the rival throws first, then you; best mark wins the event (3 points, 1 each if tied). Two attempts in league fixtures, three in finals.
 
-Approaches: **Bank it** (short, ~3% fouls), **Controlled**, **All out** (wider spread, ~25–35% fouls). A foul costs 8 condition (confidence) for the rest of the meet; a clean mark adds 2. Focus narrows the spread and lowers fouls. Manual release timing can add up to +2% and cut fouls; poor timing costs 5%.
+Approaches: **Bank it** (short, ~3% fouls; a clean one sets up that thrower's next throw, see [showtime](SHOWTIME.md)), **Controlled**, **All out** (wider spread, ~25–35% fouls). A foul costs 8 condition (confidence) for the rest of the meet; a clean mark adds 2. Focus narrows the spread and lowers fouls. Manual release timing can add up to +2% and cut fouls; poor timing costs 5%.
 
 Equal-strength duels (`tests/progression.test.js`): no fixed approach dominates. Over 500 duels against an adaptive rival, always-Controlled wins 34%, always-All-out 31%, and the "bank, then chase" policy 34% (the remainder are draws); always-Bank-it rarely wins. The interesting decision is the first attempt and the clutch moment, which Watch mode surfaces automatically.
 

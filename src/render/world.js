@@ -4,14 +4,16 @@ import { line as voiceLine, idleSituation, emoteFor, CROWD_LINES, COACH_LINES } 
 import { CITY_ROADS, RESIDENTIAL_LOTS, STREET_LAMPS, CROSSINGS, FURNITURE, drawRoadMarkings, drawLoadingBay, ROSE_SEASON, drawStreetNetwork, drawResidentialLots, drawClubParcel, drawClubFront, drawPocketPark, drawStreetFurniture } from "./neighbourhood.js";
 import { MAP_W, MAP_H, LOTS, LOT_W, STREETS, LOWER_LOT_TOP, streetOf, baseOf, front, parcelBounds, PARKING, POCKET_PARK, BUS_BAY, BUS_STOP } from "./campus-layout.js";
 export { MAP_W, MAP_H, LOTS } from "./campus-layout.js";
+import { mascot } from "./mascots.js";
 import { figure, shadow, athleteLook, runFrame, walkFrame, gripOf } from "./sprites.js";
 import { throwLoop, throwLoopMs, throwMotion, throwReleasePoint, recoveryStyle } from "./throw-motion.js";
 import { lockedPlot, emptyPlot, tree, pine, bush, bench, box, TREE_KINDS } from "./buildings.js";
 import { vehicle, vehicleLength, CAR_COLOURS } from "./vehicles.js";
 import { facilityModel, drawFacilityGround, drawFacilityStructure } from "./facility-scene.js";
+import { facilityLife, buildingWorks, umbrella, WORKS_MS } from "./facility-life.js";
 import { surface } from "./terrain.js";
 import { drawArena, drawArenaFront, animateArena, loopPoint, loopLength, insideBowl, BOWL, TRACK, LANE, SPOTS, GATE, CENTER, TOWER, MASTS, masts } from "./arena.js";
-import { PLANS, LEAGUES, PLOT_ORDER, PLOTS_BY_LEAGUE, STAT_SHORT, STAT_COLORS, SKINS, HAIRS, CLUB_PLOT } from "../game-content.js";
+import { PLANS, LEAGUES, PLOT_ORDER, PLOTS_BY_LEAGUE, STAT_SHORT, STAT_COLORS, SKINS, HAIRS, CLUB_PLOT, styleOf } from "../game-content.js";
 import { formOf, plotUnlocked, plotsOpen, plannedActivity, visitorsPerDay, stadiumCrowd, meetVenue, automaticDuties, effectiveDuty, dutySite, seasonOfDay, clockMinutes, nightness, weatherToday } from "../domain/game.js";
 
 // Walking pace in ms per pixel. When the day is short, people speed up (jogging, then running)
@@ -804,15 +806,34 @@ function targetFor(s, a, index, now, activity, counts) {
       i = plotOf("gym");
     if (i >= 0) {
       const [x, y] = front(i);
-      return { x: x + 18 + n * 14, y, pose: "lift" };
+      // Room to swing a bar: spread along the yard, a second row nearer the fence.
+      return { x: x + 26 + (n % 3) * 26 + (n > 2 ? 12 : 0), y: y + (n > 2 ? 5 : 0), pose: ["clean", "squat", "lift", "deadlift", "clean"][n % 5], frames: [4, 3, 2, 3, 4][n % 5], load: 1 + (n % 3) };
     }
-    return { x: CENTER.x - 30 + n * 14, y: CENTER.y + 40, pose: "lift" };
+    return { x: CENTER.x - 30 + n * 26, y: CENTER.y + 40, pose: "lift" };
   }
   // Rest and injuries: the spa, else the clubhouse steps.
   const n = slot("rest"),
     i = plotOf("spa") >= 0 ? plotOf("spa") : CLUB_PLOT,
     [x, y] = front(i);
   return { x: x + 18 + n * 12, y, pose: "sit" };
+}
+
+// The head coach's round of the infield: each throwing spot in turn from its inner side, then the
+// bench, walking between them and stopping for a word at each.
+const ROUND = [["bench", CENTER.x, CENTER.y + 30], ["shot", SPOTS.shot.x + 34, SPOTS.shot.y + 14], ["discus", SPOTS.discus.x + 34, SPOTS.discus.y + 16], ["bench", CENTER.x + 6, CENTER.y + 18], ["hammer", SPOTS.hammer.x - 34, SPOTS.hammer.y + 16], ["jav", SPOTS.jav.x - 22, SPOTS.jav.y + 20]];
+const ROUND_STOP = 6500,
+  ROUND_PACE = 34;
+function coachRound(now) {
+  const legs = ROUND.map(([, x, y], k) => { const [, nx, ny] = ROUND[(k + 1) % ROUND.length]; return Math.hypot(nx - x, ny - y) * ROUND_PACE + ROUND_STOP; });
+  let t = now % legs.reduce((a, b) => a + b, 0), k = 0;
+  while (t >= legs[k]) t -= legs[k++];
+  const [spot, x, y] = ROUND[k], [, nx, ny] = ROUND[(k + 1) % ROUND.length], west = x < CENTER.x;
+  if (t < ROUND_STOP) {
+    const beat = Math.floor(t / 1300) % 4;
+    return { x, y, flip: spot === "bench" ? false : west, pose: spot === "bench" ? "study" : ["folded", "point", "folded", "clap"][beat], frame: Math.floor(now / (beat === 3 ? 180 : 600)) % 2 };
+  }
+  const q = (t - ROUND_STOP) / (legs[k] - ROUND_STOP), d = Math.hypot(nx - x, ny - y) * q;
+  return { x: x + (nx - x) * q, y: y + (ny - y) * q, flip: nx < x, pose: "walk", frame: walkFrame(d) };
 }
 
 // Each frame spends up to this long baking scenery, until all of it is baked.
@@ -831,7 +852,9 @@ export function createWorld(cv) {
     banners = [],
     sparks = [],
     flashes = [];
-  const people = new Map();
+  const people = new Map(),
+    // Plots with builders on them, and since when.
+    works = new Map();
   // Speech and emote bubbles: who is talking, what, and since when. Keys are "a<id>" for
   // athletes, "v<n>" for visitors and "coach".
   const talk = new Map();
@@ -839,6 +862,8 @@ export function createWorld(cv) {
     chatSeed = 0,
     coachPos = [CENTER.x, CENTER.y + 30];
   let visitors = [],
+    // How many athletes are lifting in the gym's yard, so its regulars make room for them.
+    lifters = 0,
     activities = new Map();
 
   function resize() {
@@ -1023,7 +1048,7 @@ export function createWorld(cv) {
     for(const lot of RESIDENTIAL_LOTS) glow(lot.x+22,lot.y+(lot.w>60?62:41),25,dark*0.14,"255,214,150");
     // Lit windows along the streets, the neighbours' houses and the street lamps.
     LOTS.forEach(([x, top], i) => {
-      if (s.plots[i]) glow(x + 56, top + 56, 34, dark * 0.22, "255,210,140");
+      if (s.plots[i]) glow(x + 50, top + 50, 42, dark * 0.36, "255,206,130");
     });
     for (const lot of RESIDENTIAL_LOTS) glow(lot.x + lot.w / 2, lot.y + (lot.w > 60 ? 56 : 38), 22, dark * 0.18, "255,210,140");
     for (const [x, y] of STREET_LAMPS) glow(x, y - 19, 14, dark * 0.45);
@@ -1045,6 +1070,7 @@ export function createWorld(cv) {
       const front = (g) => drawArenaFront(g, s);
       base.front = { y: Infinity, live: front, raw: { y: Infinity, draw: front } };
       base.baked = 0;
+      base.models = s.plots.map((p, i) => p && facilityModel(p.type, p.level, i));
       key = k;
     }
     // Only the part of the map on screen is drawn and composed; the rest of `world` goes stale.
@@ -1087,8 +1113,19 @@ export function createWorld(cv) {
     }
     for (const v of visitors) {
       const moving = stepVisitor(v, s, now);
-      list.push({ y: v.y, draw: () => (shadow(g, v.x, v.y, 4), figure(g, { look: v.look, shirt: v.shirt, collar: "#f4efe2", pose: moving ? "walk" : "idle", frame: moving ? walkFrame(v.walked || 0) : Math.floor(now / 600 + v.seed) % 2, flip: v.flip }, v.x, v.y)) });
+      list.push({ y: v.y, draw: () => (shadow(g, v.x, v.y, 4), figure(g, { look: v.look, shirt: v.shirt, collar: "#f4efe2", pose: moving ? "walk" : "idle", frame: moving ? walkFrame(v.walked || 0) : Math.floor(now / 600 + v.seed) % 2, flip: v.flip }, v.x, v.y), life.weather === "rain" && umbrella(g, v.x + 1, v.y, v.shirt)) });
     }
+    // Whoever belongs at each building, and what they are up to (facility-life.js).
+    const life = { colors: s.colors, season: seasonOf(s), weather: weatherToday(s), hour: clockMinutes(dayClock) / 60, dark: nightness(dayClock), busy: Math.min(1, want / 24), calm: o.calm, lifters };
+    base.models.forEach((m, i) => {
+      if (!m) return;
+      const b = m.bounds, 
+        // A frame's clock can be a hair behind the tap that started the work.
+        since = Math.max(0, now - (works.get(i) ?? -WORKS_MS));
+      if (b.x - 30 > vx0 + vw || b.x + b.w + 30 < vx0 || b.y - 40 > vy0 + vh || b.y + b.h + 20 < vy0) return;
+      if (since < WORKS_MS && !o.calm) list.push({ y: m.depth + 0.5, draw: () => buildingWorks(g, m, since, s.colors) });
+      else for (const d of facilityLife(m, now, life)) list.push({ y: d.y, draw: () => d.draw(g) });
+    });
     const counts = {};
     s.roster.forEach((a, index) => {
       const activity = activities.get(a.id) || plannedActivity(s, a);
@@ -1098,7 +1135,8 @@ export function createWorld(cv) {
       const far = Math.abs(target.x - p.goal[0]) + Math.abs(target.y - p.goal[1]) > 20;
       if (!p.path.length && far && !target.follow) Object.assign(p, { path: route([p.x, p.y], [target.x, target.y]), goal: [target.x, target.y] });
       let pose = target.pose,
-        frame = target.frame ?? Math.floor(now / (pose === "run" ? 110 : pose === "lift" ? 520 : 420) + index) % 4,
+        // A bar goes up and comes down the way it went; everything else loops.
+        frame = target.frames ? (([k, n]) => (k < n ? k : 2 * n - 2 - k))([Math.floor(now / 460 + index) % (2 * target.frames - 2), target.frames]) : target.frame ?? Math.floor(now / (pose === "run" ? 110 : pose === "lift" ? 520 : 420) + index) % 4,
         flip = target.flip;
       if (p.path.length) {
         // Walk if there is time; on a short day jog or run, so the rest of the path always takes
@@ -1142,7 +1180,7 @@ export function createWorld(cv) {
         draw: () => {
           const fx = p.x + ox,
             fy = p.y + oy,
-            look = { ...athleteLook(a, s.colors), pose, frame, flip, blend: still ? target.blend : null, event: target.event || a.event, released: still && target.released };
+            look = { ...athleteLook(a, s.colors), pose, frame, flip, blend: still ? target.blend : null, event: target.event || a.event, released: still && target.released, load: still ? target.load : 0 };
           shadow(g, fx, fy, 5);
           // The hammer head on its wire, behind or in front of the thrower.
           const ball = still && target.ball,
@@ -1160,11 +1198,17 @@ export function createWorld(cv) {
         },
       });
     });
+    lifters = counts.power || 0;
     // The head coach (that's you) watches from the infield.
-    const coachX = CENTER.x + Math.round(Math.sin(now / 3000) * 8),
-      coachY = CENTER.y + 30;
+    // On the move: from one circle to the next, a while at each with a pointer or a clap.
+    const round = o.calm ? { x: CENTER.x, y: CENTER.y + 30, pose: "folded", frame: 0 } : coachRound(now),
+      coachX = round.x, coachY = round.y;
     coachPos = [coachX, coachY];
-    list.push({ y: coachY, draw: () => (shadow(g, coachX, coachY, 5), figure(g, { look: { skin: "#e2b08a", hair: "#4a3a2a", style: 0, special: "kid" }, shirt: s.colors.secondary, collar: s.colors.primary, shorts: "#3a3e46", pose: "study", frame: Math.floor(now / 900) % 2 }, coachX, coachY)) });
+    // The mascot ambles across the infield, stopping to wave.
+    const stroll = o.calm ? 0 : (now / 90) % 180, amble = stroll < 80 ? stroll / 80 : stroll < 90 ? 1 : stroll < 170 ? 1 - (stroll - 90) / 80 : 0,
+      mascotX = CENTER.x - 74 + Math.round(amble * 44), mascotY = CENTER.y + 44, waving = amble === 0 || amble === 1;
+    list.push({ y: mascotY, draw: () => (shadow(g, mascotX, mascotY, 5), mascot(g, styleOf(s).mascot, s.colors, mascotX, mascotY, { pose: waving && !o.calm ? "cheer" : "idle", frame: o.calm ? 0 : Math.floor(now / 260) % 2, scale: 1 })) });
+    list.push({ y: coachY, draw: () => (shadow(g, coachX, coachY, 5), figure(g, { look: { skin: "#e2b08a", hair: "#4a3a2a", style: 0, special: "kid" }, shirt: s.colors.secondary, collar: s.colors.primary, shorts: "#3a3e46", pose: round.pose, frame: round.frame, flip: round.flip }, coachX, coachY)) });
     list.sort((a, b) => a.y - b.y).forEach((d) => d.draw());
     drawPiece(base.front, now);
     // Particles and floating text.
@@ -1445,7 +1489,13 @@ export function createWorld(cv) {
     say: (id, str, dur) => say("a" + id, str, performance.now(), dur),
     banner,
     // Building work is a show: the camera cuts to the site before the burst.
-    flashPlot: (i, label) => (focus(LOTS[i][0] + 56, LOTS[i][1] + 50), burst(LOTS[i][0] + 56, LOTS[i][1] + 50, label)),
+    // Building work goes up behind sheeting first (facility-life.js); a move just lands.
+    flashPlot(i, label, { build = false } = {}) {
+      const now = performance.now(), wait = build ? WORKS_MS * 0.72 : 0;
+      focus(LOTS[i][0] + 56, LOTS[i][1] + 50);
+      if (build) works.set(i, now);
+      burst(LOTS[i][0] + 56, LOTS[i][1] + 50, label, now + wait);
+    },
     flashSpot: (key, label) => (focus(SPOTS[key].x, SPOTS[key].y), burst(SPOTS[key].x, SPOTS[key].y, label)),
     pick,
     pan,

@@ -48,6 +48,88 @@ const POSES = {
     { feet: [[-4, -1], [1, -1]], hands: [[-5, -10], [7, -21]], face: "happy" },
   ],
   jog: null,
+  // Strength work, each from the bottom of the rep to the top.
+  squat: [
+    { feet: [[-6, -1], [4, -1]], hands: [[-7, -15], [6, -15]], item: "barbell", crouch: 4, face: "strain" },
+    { feet: [[-6, -1], [4, -1]], hands: [[-7, -15], [6, -15]], item: "barbell", crouch: 1, face: "strain" },
+    { feet: [[-5, -1], [2, -1]], hands: [[-7, -15], [6, -15]], item: "barbell", dy: -1 },
+  ],
+  deadlift: [
+    { feet: [[-6, -1], [4, -1]], hands: [[-6, -9], [5, -9]], item: "barbell", crouch: 4, face: "strain" },
+    { feet: [[-5, -1], [3, -1]], hands: [[-6, -11], [5, -11]], item: "barbell", crouch: 2, face: "strain" },
+    { feet: [[-5, -1], [2, -1]], hands: [[-6, -11], [5, -11]], item: "barbell", dy: -1 },
+  ],
+  // From the floor, past the hips, racked on the shoulders, then overhead.
+  clean: [
+    { feet: [[-6, -1], [4, -1]], hands: [[-6, -9], [5, -9]], item: "barbell", crouch: 4, face: "strain" },
+    { feet: [[-5, -1], [2, -1]], hands: [[-6, -11], [5, -11]], item: "barbell", dy: -2, face: "strain" },
+    { feet: [[-6, -1], [4, -1]], hands: [[-6, -13], [5, -13]], item: "barbell", crouch: 3, face: "strain" },
+    { feet: [[-7, -1], [4, -1]], hands: [[-6, -27], [5, -27]], item: "barbell", face: "strain" },
+  ],
+  // Walking under a load hugged to the chest, or with a weight in each hand.
+  haul: [
+    { feet: [[-6, -1], [3, -1]], hands: [[-3, -8], [3, -8]], crouch: 2, face: "strain" },
+    { feet: [[-1, -2], [0, -1]], hands: [[-3, -8], [3, -8]], crouch: 1, face: "strain" },
+    { feet: [[2, -1], [-5, -1]], hands: [[-3, -8], [3, -8]], crouch: 2, face: "strain" },
+    { feet: [[0, -1], [-1, -2]], hands: [[-3, -8], [3, -8]], crouch: 1, face: "strain" },
+  ],
+  // Getting low behind something heavy and driving it along.
+  push: [
+    { feet: [[-10, -1], [0, -1]], hands: [[6, -11], [7, -9]], lean: 5, crouch: 3, face: "strain" },
+    { feet: [[-2, -1], [-8, -1]], hands: [[6, -11], [7, -9]], lean: 5, crouch: 3, face: "strain" },
+  ],
+  // Bent right down with both hands under it, then heaving it over.
+  heave: [
+    { feet: [[-6, -1], [2, -1]], hands: [[4, -2], [6, -2]], crouch: 5, lean: 3, face: "strain" },
+    { feet: [[-6, -1], [2, -1]], hands: [[4, -13], [6, -13]], crouch: 1, lean: 3, face: "strain" },
+  ],
+  // Loading for a jump, at the top of it, and landing soft.
+  jump: [
+    { feet: [[-5, -1], [2, -1]], hands: [[-8, -8], [6, -8]], crouch: 4 },
+    { feet: [[-5, 1], [2, 1]], hands: [[-7, -25], [6, -26]], dy: -3, face: "happy" },
+  ],
+  // An overhead slam or throw: wound up on the toes, then snapped down.
+  slam: [
+    { feet: [[-5, -1], [2, -1]], hands: [[-4, -26], [4, -26]], dy: -2, face: "strain" },
+    { feet: [[-6, -1], [3, -1]], hands: [[0, -7], [4, -7]], crouch: 3, lean: 2, face: "strain" },
+  ],
+  // Stretching: reaching up over to one side, then the other, then a long lunge.
+  stretch: [
+    { feet: [[-6, -1], [3, -1]], hands: [[-6, -8], [2, -26]], lean: -3 },
+    { feet: [[-6, -1], [3, -1]], hands: [[-7, -26], [5, -8]], lean: 3 },
+    { feet: [[-9, -1], [5, -1]], hands: [[-7, -25], [6, -25]], crouch: 3 },
+  ],
+  // Cross-legged with hands on the knees, breathing.
+  meditate: [
+    { feet: [[-5, -1], [2, -1]], hands: [[-7, -5], [6, -5]], crouch: 4, sit: true, face: "sleep" },
+    { feet: [[-5, -1], [2, -1]], hands: [[-7, -5], [6, -5]], crouch: 3, sit: true, face: "sleep" },
+  ],
+  clap: [
+    { feet: [[-4, -1], [1, -1]], hands: [[-1, -12], [1, -12]], face: "happy" },
+    { feet: [[-4, -1], [1, -1]], hands: [[-6, -13], [5, -13]], face: "happy" },
+  ],
+  folded: [
+    { feet: [[-4, -1], [1, -1]], hands: [[2, -11], [-3, -11]] },
+    { feet: [[-4, -1], [1, -1]], hands: [[2, -11], [-3, -11]], face: "blink" },
+  ],
+  point: [
+    { feet: [[-4, -1], [1, -1]], hands: [[-5, -9], [10, -13]], lean: 1 },
+    { feet: [[-4, -1], [1, -1]], hands: [[-5, -9], [9, -11]], lean: 1 },
+  ],
+  // Everyday work around the club: sweeping, hammering at a bench, carrying a tray, watering.
+  sweep: [
+    { feet: [[-4, -1], [1, -1]], hands: [[0, -13], [3, -8]], item: "broom", lean: 1 },
+    { feet: [[-4, -1], [2, -1]], hands: [[-1, -13], [5, -7]], item: "broom", lean: 2 },
+  ],
+  hammering: [
+    { feet: [[-4, -1], [1, -1]], hands: [[2, -10], [5, -24]], item: "mallet" },
+    { feet: [[-4, -1], [1, -1]], hands: [[2, -10], [7, -10]], item: "mallet", lean: 1 },
+  ],
+  serve: null,
+  water: [
+    { feet: [[-4, -1], [1, -1]], hands: [[-5, -10], [6, -12]], item: "can" },
+    { feet: [[-4, -1], [1, -1]], hands: [[-5, -10], [6, -11]], item: "can", face: "blink" },
+  ],
 };
 // Running is drawn side-on, in profile, like a pixel-art run cycle: contact (front foot lands,
 // back heel kicked up), down (body sinks over the support leg, the other tucks under), up (push
@@ -71,6 +153,8 @@ const WALK = [
   { legs: [[[1, -4], [0, -2]], [[1, -3], [0, -1]]], arms: [[[0, 3], [0, 5]], [[0, 3], [0, 5]]], y: -1 },
 ];
 POSES.walk = [...WALK, ...WALK.map(swap)];
+// Waiting on tables: the walk, with the near hand held out flat under a tray.
+POSES.serve = POSES.walk.map((f) => ({ ...f, arms: [f.arms[0], [[2, 1], [5, 0]]], item: "tray" }));
 // Throws, drawn like the runs: jointed and mostly side-on, for a right-handed thrower whose
 // throwing arm is the near arm when facing the sector (to the right). Frames a turn passes through
 // face the camera ("front") or away ("back"); frames meant to face away from the sector are drawn
@@ -503,7 +587,7 @@ function drawFigure(g, o) {
     };
   const item = ([nx, ny]) => {
     if (o.released) return;
-    switch (p.item) {
+    switch (o.item || p.item) {
       case "shot":
         ellipse(g, OX + nx + 2, OY + ny, 2, 2, "#585c66");
         P(nx + 1, ny - 1, 1, 1, "#9aa0aa");
@@ -526,7 +610,39 @@ function drawFigure(g, o) {
         break;
       case "barbell":
         line(g, OX - 11, OY + ny, OX + 10, OY + ny, "#8a8e96");
-        for (const x of [-12, 9]) P(x, ny - 2, 2, 5, "#3a3e46");
+        if (!o.load) for (const x of [-12, 9]) P(x, ny - 2, 2, 5, "#3a3e46");
+        // Loaded for a coached session: competition bumpers, red then blue then gold, bigger each step.
+        else for (const [x, out] of [[-12, -1], [9, 1]]) {
+          const c = ["#c8503a", "#3f74c0", "#e2b04a"][o.load - 1], h = 3 + o.load;
+          P(x, ny - h, 2, h * 2 + 1, c), P(x, ny - h, 1, h * 2 + 1, shade(c, 0.3));
+          P(x + out * 2, ny - h + 1, 2, h * 2 - 1, "#33373d"), P(x + out * 2, ny - 1, 2, 2, "#aeb6bc");
+        }
+        break;
+      case "log":
+        P(-11, ny - 3, 21, 6, "#8a5f3c");
+        P(-11, ny - 3, 21, 1, "#b98a5a");
+        for (const x of [-7, -1, 4]) P(x, ny, 4, 1, "#6e4a2e");
+        for (const x of [-12, 9]) P(x, ny - 3, 2, 6, "#dcb884"), P(x, ny - 1, 1, 2, "#a87e50");
+        break;
+      case "broom":
+        line(g, OX + nx + 1, OY + ny - 8, OX + nx + 6, OY - 3, "#6e4a2e");
+        P(nx + 4, -3, 6, 3, "#e8c860");
+        P(nx + 4, -1, 6, 1, "#b8923a");
+        break;
+      case "mallet":
+        P(nx, ny - 4, 1, 5, "#a07a52");
+        P(nx - 1, ny - 6, 4, 2, "#5a6266");
+        break;
+      case "tray":
+        P(nx - 2, ny - 1, 7, 1, "#c8ccd0");
+        P(nx - 1, ny - 3, 2, 2, "#fff6e0");
+        P(nx + 2, ny - 3, 2, 2, "#c88a4a");
+        break;
+      case "can":
+        P(nx, ny - 1, 4, 4, "#5a8ab0");
+        P(nx, ny - 1, 4, 1, "#8ab4d0");
+        P(nx + 4, ny, 2, 1, "#5a8ab0");
+        P(nx + 5, ny - 1, 1, 1, "#5a8ab0");
         break;
       case "tablet":
         P(nx - 1, ny - 2, 5, 4, "#3a3e4a");
@@ -739,7 +855,7 @@ export function sprite(o) {
   // Bound the moving-pose cache while retaining many in-betweens per contact interval.
   if (o.blend) o = { ...o, blend: { ...o.blend, t: Math.round(o.blend.t * 32) / 32,
     ...(Number.isFinite(o.blend.turn) ? { turn: Math.round(o.blend.turn * 32) / 32, hipTurn: Math.round((o.blend.hipTurn ?? o.blend.turn) * 32) / 32 } : {}) } };
-  const key = JSON.stringify([o.look, o.shirt, o.collar, o.shorts, o.kit, o.rank, o.pose, o.frame, o.event, o.flip, o.face, o.released, o.blend]);
+  const key = JSON.stringify([o.look, o.shirt, o.collar, o.shorts, o.kit, o.rank, o.pose, o.frame, o.event, o.flip, o.face, o.released, o.blend, o.item, o.load]);
   let c = cache.get(key);
   if (c) return c;
   const base = canvas(SPRITE_W, SPRITE_H);

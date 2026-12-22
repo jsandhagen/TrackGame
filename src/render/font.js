@@ -77,6 +77,17 @@ export function measure(text, scale = 1) {
   for (const ch of String(text)) w += glyph(ch)[0].length + 1;
   return Math.max(0, w - 1) * scale;
 }
+// Is there ink at this pixel of a line of text? For signs built from something other than pixels.
+export function inked(text, x, y) {
+  if (x < 0 || y < 0 || y > 6) return false;
+  for (const ch of String(text)) {
+    const rows = glyph(ch), w = rows[0].length;
+    if (x < w) return rows[y][x] === "#";
+    x -= w + 1;
+    if (x < 0) return false;
+  }
+  return false;
+}
 const cache = new Map();
 // Renders text into a cached canvas: optional 1px outline and drop shadow.
 function render(text, color, outline, shadow) {
